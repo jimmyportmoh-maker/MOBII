@@ -24,7 +24,7 @@ input[type=file]{max-width:100%;margin:10px 0;color:#dbeafe}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tiny{font-size:12px;color:var(--muted)}
 .modal{display:none;position:fixed;inset:0;z-index:20;background:#000b;align-items:center;justify-content:center;padding:16px}.modal.open{display:flex}.modalbox{width:min(100%,520px);max-height:80vh;overflow:auto;background:#141c2c;border:1px solid #3a4962;border-radius:18px;padding:18px}.modalbox h3{margin-top:0}.comment{border-bottom:1px solid #334155;padding:10px 0}.comment b{display:block}.modalbox input{width:100%;background:#0b1220;color:white;border:1px solid #43516b;border-radius:10px;padding:11px;margin:8px 0}
 @media(max-width:760px){.shell{display:block;padding:10px}.side{position:static;margin-bottom:12px}.side .sidecopy{display:none}.video-card{height:calc(100dvh - 92px);min-height:480px;border-radius:12px}.feedhead{padding:2px 4px}.side{padding:12px}.side button{width:auto}.overlay{padding:14px 10px}.meta{max-width:75%}}
-</style></head><body>
+</style><link rel="manifest" href="/static/manifest.webmanifest"><meta name="theme-color" content="#123f70"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="/static/mobi-icon.svg"></head><body>
 <header><div class="brand">✨ MAKE YOUR <span>DAY</span></div><nav class="row"><a href="/app">MOBI Hub</a><a href="/global">Home</a><button onclick="logout()">Sign out</button></nav></header>
 <div class="shell">
 <aside class="side"><h2>Make Your Day</h2><p class="sidecopy">A short-video community inside MOBI. Customers, service providers and organisations can share original videos, discover creators and connect.</p><button onclick="toggleComposer()">＋ Create video</button><button class="secondary" onclick="loadFeed(true)">↻ Refresh feed</button><p class="tiny">Be respectful. Share content you own or have permission to post. Never share private information.</p><p class="tiny">Video uploads: MP4, WebM or MOV · Maximum 50 MB.</p></aside>
@@ -54,4 +54,4 @@ function closeModal(id){document.getElementById(id).classList.remove('open')}
 function logout(){localStorage.removeItem('mhp');location.href='/app'}
 if(location.hash.startsWith('#video-'))setTimeout(()=>document.getElementById('feed').scrollIntoView(),500);
 loadFeed(true);
-</script></body></html>
+</script><script src="/static/pwa.js" defer></script></body></html>
