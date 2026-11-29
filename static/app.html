@@ -114,7 +114,8 @@ function customerCard(v){
   x+=`<p><b>${h(v.provider)}</b> marked the work complete. Confirm the agreed amount before paying.</p><p>Provider M-Pesa number: <b>${h(v.provider_phone||'Ask provider to confirm their M-Pesa number')}</b></p>`;
   if(last&&last.status==='paid')x+=`<p><span class=t>Payment confirmed: ${h(last.reference||'M-Pesa')}</span></p>`;
   else if(last&&last.status==='submitted')x+=`<p><span class=t>Send Money code submitted. Waiting for finance verification.</span></p>`;
-  if(!last||last.status==='failed')x+=`<div class=c><h4>Pay using M-Pesa Send Money</h4><p>Send the agreed amount to the provider's M-Pesa number above, then enter the confirmation code from your M-Pesa message.</p><label>Amount (KSh)</label><input id="amt${b.id}" type=number min=1 step=1 placeholder="Agreed amount"><label>M-Pesa confirmation code</label><input id="ref${b.id}" placeholder="e.g. QAB12CD34E"><button class=l onclick="paySend(${b.id})">Submit Send Money payment</button></div>`;
+  if(!last||last.status==='failed')x+=`<div class=c><h4>Pay securely with M-Pesa STK Push</h4><p>Enter your Safaricom number. A payment prompt will be sent to your phone. MOBI HUB allocates 10% commission and records the remaining 90% for provider payout after confirmed payment.</p><label>Agreed amount (KSh)</label><input id="amt${b.id}" type=number min=1 step=1 placeholder="Agreed amount"><label>Safaricom phone number</label><input id="stkphone${b.id}" type=tel placeholder="0712345678"><button onclick="paySTK(${b.id})">Send M-Pesa STK Push</button></div>`;
+  if(last&&last.status==='pending')x+=`<p><span class=t>STK request sent. Complete the prompt on your phone, then refresh.</span></p>`;
   x+=`<button class=l onclick="customer()">Refresh payment status</button>`;
  }
 
@@ -127,6 +128,12 @@ async function paySend(id){
  if(!amount||!receipt)return alert('Enter the agreed amount and M-Pesa confirmation code.');
  const d=await api(`bookings/${id}/pay/send-money`,'POST',{amount,receipt});
  if(d){alert(d.message);customer();}
+}
+async function paySTK(id){
+ const amount=+$('amt'+id).value, phone=$('stkphone'+id).value.trim();
+ if(!amount||!phone)return alert('Enter the agreed amount and Safaricom phone number.');
+ const d=await api(`bookings/${id}/pay/stk`,'POST',{amount,phone});
+ if(d){alert(d.message||'STK request sent.');customer();}
 }
 // ---------- provider
 async function provider(){
