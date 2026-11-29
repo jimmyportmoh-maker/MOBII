@@ -18,7 +18,7 @@ input,select{padding:10px;border-radius:9px;border:1px solid #536582;background:
 <section class="hero"><span class="pill">WATCH & PLAY</span><h1>Movies and entertainment</h1><p class="muted">Browse popular films available to watch here, or search the catalogue. Choose Games whenever you want to play.</p></section>
 <div class="tabs"><button class="active" onclick="showTab('movies',this)">🎬 Movies</button><button onclick="showTab('series',this)">📺 Series</button><button onclick="showTab('action',this)">💥 Action</button><button onclick="showTab('memes',this)">🇰🇪 Kenyan TikTok</button><button onclick="showTab('songs',this)">🎵 Trending Songs</button><button onclick="showTab('games',this)">🎮 Games</button></div>
 <section id="movies"><div class="card"><h2>Popular movies</h2><p class="muted">Browse open-licence films with the newest release years first. Search the catalogue, then select Watch to play inside Mobi Hub.</p><div class="row"><input id="movieQuery" placeholder="Search movie title or topic..." style="flex:1;min-width:190px"><button onclick="searchMovies()">Search</button></div><p id="movieStatus" class="small" aria-live="polite">Loading popular films…</p></div><div id="movieResults" class="movie"></div><div class="row"><button onclick="loadMoreCatalogue('movieResults')">Load more movies</button></div><div id="watchBox" class="hide"><div class="row" style="width:min(100%,520px);justify-content:space-between"><h3 id="watchTitle">Now watching</h3><div><button onclick="toggleFullScreen()">⛶ Full screen</button><button onclick="closeMovie()">✕ Close</button></div></div><iframe id="moviePlayer" allow="fullscreen; autoplay; picture-in-picture" allowfullscreen title="Mobi Hub video player"></iframe></div></section>
-<section id="series" class="hide"><div class="card"><h2>Series & TV episodes</h2><div class="row"><input id="seriesQuery" placeholder="Search series or episode title"><button onclick="searchCollection('series')">Search series</button><button onclick="loadCollection('series')">Refresh series</button></div><p id="seriesStatus" class="small">Open-licence series and episodes · newest release years first.</p></div><div id="seriesResults" class="movie"></div><div class="row"><button onclick="loadMoreCatalogue('seriesResults')">Load more series</button></div></section><section id="action" class="hide"><div class="card"><h2>Action movies</h2><input id="actionQuery" value="action"><button onclick="searchCollection('action')">Search action</button><p id="actionStatus" class="small"></p></div><div id="actionResults" class="movie"></div><div class="row"><button onclick="loadMoreCatalogue('actionResults')">Load more action titles</button></div></section><section id="memes" class="hide"><div class="card"><h2>Kenyan TikTok videos 🇰🇪</h2><p>Discover Kenyan comedy, skits, dance and creator videos. Creator feeds are embedded from TikTok where TikTok allows playback.</p><div class="row"><button onclick="loadMemes()">Refresh creators</button><a href="https://www.tiktok.com/tag/kenyantiktok" target="_blank" rel="noopener"><button>Explore #KenyanTikTok</button></a><a href="https://www.tiktok.com/tag/tiktokkenya" target="_blank" rel="noopener"><button>Explore #TikTokKenya</button></a></div><p id="memeStatus" class="small">Loading Kenyan creators…</p></div><div id="memeResults" class="feedgrid"></div></section><section id="songs" class="hide"><div class="card"><h2>Trending Songs 🎵</h2><p>Current global chart previews. Play available clips here; open the official music page for full tracks.</p><button onclick="loadSongs()">Refresh songs</button><p id="songStatus" class="small"></p></div><div id="songResults" class="feedgrid"></div></section><section id="games" class="hide"><h2>Games</h2><div id="gameList" class="grid"></div>
+<section id="series" class="hide"><div class="card"><h2>Series & TV episodes</h2><div class="row"><input id="seriesQuery" placeholder="Search series or episode title"><button onclick="searchCollection('series')">Search series</button><button onclick="loadCollection('series')">Refresh series</button></div><p id="seriesStatus" class="small">Open-licence series and episodes · newest release years first.</p></div><div id="seriesResults" class="movie"></div><div class="row"><button onclick="loadMoreCatalogue('seriesResults')">Load more series</button></div></section><section id="action" class="hide"><div class="card"><h2>Action movies</h2><input id="actionQuery" value="action"><button onclick="searchCollection('action')">Search action</button><p id="actionStatus" class="small"></p></div><div id="actionResults" class="movie"></div><div class="row"><button onclick="loadMoreCatalogue('actionResults')">Load more action titles</button></div></section><section id="memes" class="hide"><div class="card"><h2>Kenyan TikTok videos 🇰🇪</h2><p>Public videos that allow embedding can play in this Mobi Hub feed. Add full public video links; private, removed or restricted videos will not play.</p><div class="row"><input id="tiktokUrl" type="url" placeholder="Paste a public TikTok video link" style="flex:1;min-width:220px"><button onclick="addTikTokVideo()">＋ Add video</button><button onclick="clearTikTokFeed()">Clear my feed</button></div><p id="memeStatus" class="small" aria-live="polite">Your feed is stored on this device. Videos play in the Mobi Hub page using TikTok's official embedded player.</p></div><div id="memeResults" class="feedgrid"></div></section><section id="songs" class="hide"><div class="card"><h2>Trending Songs 🎵</h2><p>Current global chart previews. Play available clips here; open the official music page for full tracks.</p><button onclick="loadSongs()">Refresh songs</button><p id="songStatus" class="small"></p></div><div id="songResults" class="feedgrid"></div></section><section id="games" class="hide"><h2>Games</h2><div id="gameList" class="grid"></div>
 <div id="stage" class="card hide"><div class="row" style="justify-content:space-between"><h2 id="gameTitle">Game</h2><button onclick="closeGame()">✕ Close</button></div><p id="gameHelp" class="muted"></p><div id="gameArea"></div><p id="gameStatus" aria-live="polite"></p></div></section>
 
 <p class="small">Mobi Hub provides original mini-games and discovery of openly licensed films. It does not provide pirated copies or bypass subscriptions, regional restrictions or copyright controls.</p>
@@ -120,40 +120,43 @@ function loadTrendingMovies(){getCatalogue(buildQuery('','movies'),'movieResults
 function searchMovies(){getCatalogue(buildQuery(document.getElementById('movieQuery').value,'movies'),'movieResults','movieStatus');}
 function loadCollection(k){const term=document.getElementById(k+'Query')?.value||'';getCatalogue(buildQuery(term,k),k+'Results',k+'Status');}
 function searchCollection(k){loadCollection(k);}
-const kenyanCreators=[
- ['Wanga comedy','wangacomedy','Comedy & coastal skits'],
- ['Junior Comedian','junior_comedian_ke','Kenyan comedy'],
- ['Black Mully','black_mully','Pranks & comedy'],
- ['Garissa Boys Comedian','teamschool001','Comedy group'],
- ['Fatboy Animations','fatboykenya','Kenyan animation'],
- ['Modi Modi','1modimodi','Comedy & duets']
-];
-function loadMemes(){
- const out=document.getElementById('memeResults'),status=document.getElementById('memeStatus');
- out.innerHTML='';
- status.textContent='Loading Kenyan TikTok creator feeds…';
- kenyanCreators.forEach(([name,user,category])=>{
-  const card=document.createElement('article');card.className='feedcard';
-  const h=document.createElement('h3');h.textContent='🇰🇪 '+name;
-  const p=document.createElement('p');p.className='small';p.textContent=category+' · @'+user;
-  const embed=document.createElement('blockquote');embed.className='tiktok-embed';
-  embed.setAttribute('cite','https://www.tiktok.com/@'+user);
-  embed.setAttribute('data-unique-id',user);
-  embed.setAttribute('data-embed-type','creator');
-  embed.style.cssText='max-width:100%;min-width:250px;margin:0 auto';
-  const sec=document.createElement('section');
-  const a=document.createElement('a');a.href='https://www.tiktok.com/@'+user;a.target='_blank';a.rel='noopener';a.textContent='@'+user+' on TikTok';
-  sec.append(a);embed.append(sec);
-  const open=document.createElement('a');open.href='https://www.tiktok.com/@'+user;open.target='_blank';open.rel='noopener';open.textContent='Open videos on TikTok ↗';
-  card.append(h,p,embed,open);out.append(card);
- });
- if(!document.querySelector('script[data-tiktok-embed]')){
-  const script=document.createElement('script');script.src='https://www.tiktok.com/embed.js';script.async=true;script.dataset.tiktokEmbed='true';script.onload=()=>{status.textContent='Kenyan creator feeds loaded where TikTok embeds are supported. If a feed is blocked, use its Open videos link.';};script.onerror=()=>{status.textContent='TikTok blocked embedded playback in this browser. Use the creator links to watch their videos on TikTok.';};document.body.append(script);
- }else{
-  status.textContent='Creator list refreshed. TikTok may limit embedded playback in some browsers.';
-  if(window.tiktokEmbedLoad)window.tiktokEmbedLoad();
- }
+const TIKTOK_FEED_KEY='mobi_tiktok_public_videos_v1';
+function getTikTokId(raw){
+ try{
+  const u=new URL(raw.trim());
+  if(!/(^|\\.)tiktok\\.com$/i.test(u.hostname))return null;
+  const m=u.pathname.match(/\\/@[^/]+\\/video\\/(\\d+)/);
+  if(m)return m[1];
+  const player=u.pathname.match(/\\/player\\/v1\\/(\\d+)/);
+  if(player)return player[1];
+  return null;
+ }catch(e){return null}
 }
+function readTikTokFeed(){try{return JSON.parse(localStorage.getItem(TIKTOK_FEED_KEY)||'[]').filter(x=>/^\\d{8,25}$/.test(x.id))}catch(e){return []}}
+function saveTikTokFeed(items){try{localStorage.setItem(TIKTOK_FEED_KEY,JSON.stringify(items))}catch(e){document.getElementById('memeStatus').textContent='This browser could not save the feed. You can still watch videos added during this visit.'}}
+function addTikTokVideo(){
+ const field=document.getElementById('tiktokUrl'),id=getTikTokId(field.value);
+ if(!id){document.getElementById('memeStatus').textContent='Please paste a full public TikTok video link, not a creator profile link.';return}
+ const items=readTikTokFeed();
+ if(items.some(x=>x.id===id)){document.getElementById('memeStatus').textContent='That video is already in your feed.';return}
+ items.unshift({id,addedAt:Date.now()});saveTikTokFeed(items);field.value='';renderTikTokFeed();document.getElementById('memeStatus').textContent='Video added. It will play here if TikTok permits embedding.';
+}
+function clearTikTokFeed(){if(!confirm('Clear the TikTok videos saved on this device?'))return;saveTikTokFeed([]);renderTikTokFeed()}
+function renderTikTokFeed(){
+ const out=document.getElementById('memeResults');if(!out)return;out.innerHTML='';
+ const items=readTikTokFeed();
+ if(!items.length){const p=document.createElement('p');p.className='small';p.textContent='No videos have been added yet. Add public Kenyan TikTok video links above to build this feed.';out.append(p);return}
+ items.forEach((item,index)=>{
+  const card=document.createElement('article');card.className='feedcard';
+  const title=document.createElement('h3');title.textContent='🇰🇪 Video '+(index+1);
+  const frame=document.createElement('iframe');frame.src='https://www.tiktok.com/player/v1/'+item.id+'?controls=1&description=1&music_info=1&fullscreen_button=1';frame.title='TikTok video playing inside Mobi Hub';frame.loading=index<2?'eager':'lazy';frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';frame.style.cssText='width:100%;height: min(78vh,650px);aspect-ratio:9/16;border:0;border-radius:12px;background:#050914';
+  const note=document.createElement('p');note.className='small';note.textContent='Official TikTok player · playback availability is controlled by TikTok';
+  const remove=document.createElement('button');remove.textContent='Remove from feed';remove.onclick=()=>{saveTikTokFeed(readTikTokFeed().filter(x=>x.id!==item.id));renderTikTokFeed()};
+  card.append(title,frame,note,remove);out.append(card);
+ });
+ document.getElementById('memeStatus').textContent=items.length+' public video link(s) saved on this device.';
+}
+function loadMemes(){renderTikTokFeed()}
 async function loadSongs(){
  const status=document.getElementById('songStatus'),out=document.getElementById('songResults');status.textContent='Refreshing global chart…';out.innerHTML='';
  try{const r=await fetch('https://api.deezer.com/chart/0/tracks?limit=30&output=json');if(!r.ok)throw Error('Chart unavailable');const d=await r.json();const tracks=d.data||[];
@@ -170,6 +173,6 @@ async function loadSongs(){
 }
 function watchMovie(id,title){document.getElementById('watchBox').classList.remove('hide');document.getElementById('watchTitle').textContent=title;document.getElementById('moviePlayer').src='https://archive.org/embed/'+encodeURIComponent(id)+'?autoplay=1';document.body.style.overflow='hidden'}
 function toggleFullScreen(){let b=document.getElementById('watchBox');if(!document.fullscreenElement)(b.requestFullscreen||b.webkitRequestFullscreen)?.call(b);else document.exitFullscreen?.()}function closeMovie(){document.getElementById('moviePlayer').src='about:blank';document.getElementById('watchBox').classList.add('hide');document.body.style.overflow=''}
-renderBuiltInMemes();
+renderTikTokFeed();
 loadTrendingMovies();
 </script></body></html>
