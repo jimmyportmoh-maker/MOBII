@@ -327,3 +327,87 @@ def refund_escrow(eid: int, b: Ref, u: User = FIN, db: Session = Depends(get_db)
 @router.get("/api/admin/escrow/{eid}/events")
 def events(eid: int, u: User = Depends(require("finance", "support")), db: Session = Depends(get_db)):
     return [row(x) for x in db.query(EscrowEvent).filter_by(escrow_id=eid).order_by(EscrowEvent.id)]
+
+
+# ---- Social discovery, organizations, messaging and marketplace
+from datetime import timedelta
+
+@router.get("/api/social/directory")
+def social_directory(u: User=Depends(current_user), db: Session=Depends(get_db)):
+    people=[]
+    for x in db.query(User).filter(User.status=="active", User.role.in_(["customer","provider","organization"])).all():
+        if x.id==u.id: continue
+        profile_photo=""
+        label=x.role
+        if x.role=="provider":
+            pr=db.query(ProviderProfile).filter_by(user_id=x.id).first()
+            if pr and pr.verification_status=="approved": profile_photo=f"/api/provider-photos/{pr.id}"
+            label=pr.business_name if pr else x.name
+        elif x.role=="organization":
+            op=db.query(OrganizationProfile).filter_by(user_id=x.id).first()
+            label=op.business_name if op else x.name
+            if op and op.verification_status=="approved": profile_photo=f"/api/social/org-photo/{op.id}"
+        people.append({"id":x.id,"name":x.name,"role":x.role,"label":label,"photo":profile_photo})
+    return people
+
+@router.post("/api/social/messages")
+def send_message(data:dict,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    recipient_id=int(data.get("recipient_id",0)); body=str(data.get("body","")).strip()
+    recipient=db.get(User,recipient_id)
+    if not recipient or recipient.status!="active" or recipient.id==u.id: raise HTTPException(404,"Recipient not found")
+    if not body: raise HTTPException(400,"Message cannot be empty")
+    msg=DirectMessage(sender_id=u.id,recipient_id=recipient_id,body=body)
+    db.add(msg);db.commit();db.refresh(msg);return row(msg)
+
+@router.get("/api/social/messages/{other_id}")
+def conversation(other_id:int,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    return [row(m) for m in db.query(DirectMessage).filter(
+        ((DirectMessage.sender_id==u.id)&(DirectMessage.recipient_id==other_id))|
+        ((DirectMessage.sender_id==other_id)&(DirectMessage.recipient_id==u.id))
+    ).order_by(DirectMessage.id.asc()).limit(500)]
+
+@router.post("/api/social/posts")
+def social_post(data:dict,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    title=str(data.get("title","")).strip(); description=str(data.get("description","")).strip()
+    if len(title)<2 or len(description)<5: raise HTTPException(400,"Add a title and description")
+    post=MarketplacePost(user_id=u.id,title=title,description=description,price=max(0,float(data.get("price",0))),kind=str(data.get("kind","service"))[:30])
+    db.add(post);db.commit();db.refresh(post);return row(post)
+
+@router.get("/api/social/posts")
+def social_posts(u:User=Depends(current_user),db:Session=Depends(get_db)):
+    posts=db.query(MarketplacePost).filter_by(active=True).order_by(MarketplacePost.id.desc()).limit(200).all()
+    return [{**row(p),"owner_name":db.get(User,p.user_id).name if db.get(User,p.user_id) else "User"} for p in posts]
+
+@router.post("/api/social/stories")
+def social_story(data:dict,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    txt=str(data.get("text","")).strip()
+    if not txt: raise HTTPException(400,"Write a status first")
+    s=Story(user_id=u.id,text=txt);db.add(s);db.commit();db.refresh(s);return row(s)
+
+@router.get("/api/social/stories")
+def social_stories(u:User=Depends(current_user),db:Session=Depends(get_db)):
+    cutoff=datetime.utcnow()-timedelta(hours=24)
+    return [{"id":s.id,"user_id":s.user_id,"name":db.get(User,s.user_id).name if db.get(User,s.user_id) else "User","text":s.text,"created_at":str(s.created_at)}
+        for s in db.query(Story).filter(Story.created_at>=cutoff).order_by(Story.id.desc()).limit(200)]
+
+@router.get("/api/social/org-photo/{org_id}")
+def org_photo(org_id:int,db:Session=Depends(get_db)):
+    op=db.get(OrganizationProfile,org_id)
+    if not op or op.verification_status!="approved" or not op.evidence_photo: raise HTTPException(404)
+    path=os.path.join(UPLOADS,op.evidence_photo)
+    if not os.path.isfile(path): raise HTTPException(404)
+    return FileResponse(path,filename=op.evidence_filename or "organization-photo")
+
+@router.post("/api/social/organization/evidence")
+def organization_evidence(file:UploadFile=File(...),u:User=Depends(current_user),db:Session=Depends(get_db)):
+    if u.role!="organization": raise HTTPException(403,"Organizations only")
+    op=db.query(OrganizationProfile).filter_by(user_id=u.id).first()
+    if not op: raise HTTPException(404,"Organization profile missing")
+    ext=os.path.splitext(file.filename or "")[1].lower()
+    if ext not in {".jpg",".jpeg",".png"}: raise HTTPException(400,"Use JPG or PNG business evidence")
+    data=file.file.read(8*1024*1024+1)
+    if len(data)>8*1024*1024: raise HTTPException(400,"Photo exceeds 8 MB")
+    stored=uuid.uuid4().hex+ext
+    with open(os.path.join(UPLOADS,stored),"wb") as f:f.write(data)
+    op.evidence_photo=stored;op.evidence_filename=os.path.basename(file.filename or "business-photo")
+    op.verification_status="under_review";db.commit();return {"ok":True,"status":"under_review"}
