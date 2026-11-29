@@ -545,7 +545,8 @@ def get_message_attachment(attachment_id:int,u:User=Depends(current_user),db:Ses
     if not os.path.isfile(path): raise HTTPException(404,"Attachment file unavailable")
     return FileResponse(path,media_type=a.media_type,filename=a.original_name,content_disposition_type="attachment")
 
-\n@router.post("/api/social/posts")
+
+@router.post("/api/social/posts")
 def social_post(data:dict,u:User=Depends(current_user),db:Session=Depends(get_db)):
     title=str(data.get("title","")).strip(); description=str(data.get("description","")).strip()
     if len(title)<2 or len(description)<5: raise HTTPException(400,"Add a title and description")
