@@ -5,7 +5,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui}header{background:linear-gradient(110deg,#123c68,#167d68);color:white;padding:15px 4%;display:flex;justify-content:space-between;align-items:center;gap:12px}header button{background:#fff;color:#14517b}main{max-width:1100px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,.8fr);gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;margin-bottom:13px}.tabs,.actions,.storyrow{display:flex;gap:8px;flex-wrap:wrap}.tabs button,.actions button,button{border:0;border-radius:9px;padding:9px 12px;background:var(--a);color:#fff;cursor:pointer;font:inherit}.tabs button.active{background:var(--b)}.muted,small{color:var(--mut)}input,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;margin:5px 0}textarea{min-height:70px;resize:vertical}.person,.post,.message{padding:11px 0;border-top:1px solid var(--line)}.person{display:flex;justify-content:space-between;align-items:center;gap:8px}.person button,.secondary{background:#eaf2f8;color:#155b8c}.story{min-width:95px;max-width:130px;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;background:#f8fbff}.feedphoto{width:100%;max-height:360px;object-fit:cover;border-radius:10px}.chatbox{height:310px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}.bubble{background:#eaf2f8;padding:9px 12px;border-radius:12px;margin:7px 0;max-width:85%}.mine{margin-left:auto;background:#dff5e9}.hidden{display:none}.tag{font-size:12px;color:var(--b)}@media(max-width:760px){main{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
 </style><link rel="manifest" href="/static/manifest.webmanifest"><meta name="theme-color" content="#123f70"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="/static/mobi-icon.svg"></head><body>
 <header><div><b style="font-size:20px">MOBI COMMUNICATION</b><div style="opacity:.85">Connect · Share · Message</div></div><button onclick="location.href='/superapp'">Back to Mobi Hub</button></header>
-<main><div>
+<div id="offlineBar" style="display:none;position:sticky;top:0;z-index:50;background:#fff4d6;color:#704b00;padding:10px 16px;text-align:center;font-weight:700">You are offline · Showing saved content. New text updates will send when you reconnect. <span id="pendingCount"></span></div><main><div>
  <div class="card"><div class="tabs"><button class="active" onclick="tab('feed',this)">Feed</button><button onclick="tab('inbox',this)">Messenger</button><button onclick="tab('discover',this)">Discover</button><button onclick="tab('profile',this)">My profile</button></div></div>
  <section id="feed">
   <div class="card"><h3>Stories · 24 hours</h3><input id="storyText" placeholder="Share a quick story or status"><button onclick="publishStory()">Share story</button><div id="stories" class="storyrow"></div></div>
@@ -23,11 +23,46 @@
 <script>
 const token=localStorage.mhp;const $=id=>document.getElementById(id);let people=[],activeChat=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-async function api(path,method='GET',body){if(!token){alert('Please sign in to MOBI first.');location.href='/app';return null}let r=await fetch('/api/'+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});let d=await r.json().catch(()=>({}));if(!r.ok){alert(d.detail||'Unable to complete this action');return null}return d}
+const OFFLINE_DB='mobi-offline-v1';
+function dbOpen(){return new Promise((resolve,reject)=>{const q=indexedDB.open(OFFLINE_DB,1);q.onupgradeneeded=()=>{const db=q.result;if(!db.objectStoreNames.contains('cache'))db.createObjectStore('cache');if(!db.objectStoreNames.contains('queue'))db.createObjectStore('queue',{keyPath:'id',autoIncrement:true})};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
+async function dbGet(store,key){try{const db=await dbOpen();return await new Promise((resolve,reject)=>{const q=db.transaction(store).objectStore(store).get(key);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}catch(e){return null}}
+async function dbPut(store,value,key){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction(store,'readwrite');if(key===undefined)tx.objectStore(store).put(value);else tx.objectStore(store).put(value,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+async function dbAll(store){const db=await dbOpen();return new Promise((resolve,reject)=>{const q=db.transaction(store).objectStore(store).getAll();q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error)})}
+async function dbDelete(store,key){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction(store,'readwrite');tx.objectStore(store).delete(key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+function updateOfflineUI(){const offline=!navigator.onLine;const bar=$('offlineBar');if(bar){bar.style.display=offline?'block':'none';}dbAll('queue').then(q=>{const el=$('pendingCount');if(el)el.textContent=q.length?'· '+q.length+' update(s) waiting to sync':''})}
+async function api(path,method='GET',body){
+ if(!token){alert('Please sign in to MOBI first.');location.href='/app';return null}
+ const key=token.slice(-18)+':'+path;
+ if(!navigator.onLine&&method==='GET')return await dbGet('cache',key)??null;
+ if(!navigator.onLine&&method!=='GET'){
+  if(method==='POST'&&body&&['social/posts','social/stories','social/messages','social/photo-posts'].includes(path.split('?')[0])){
+   await dbPut('queue',{path,method,body,token,created:Date.now()});updateOfflineUI();return {queued:true};
+  }
+  alert('This action needs an internet connection. Text posts, stories and messages can be queued while offline.');return null;
+ }
+ try{
+  const r=await fetch('/api/'+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));if(!r.ok){alert(d.detail||'Unable to complete this action');return null}
+  if(method==='GET')await dbPut('cache',d,key);
+  return d;
+ }catch(e){
+  if(method==='GET')return await dbGet('cache',key)??null;
+  if(method==='POST'&&body&&['social/posts','social/stories','social/messages'].includes(path.split('?')[0])){
+   await dbPut('queue',{path,method,body,token,created:Date.now()});updateOfflineUI();return {queued:true};
+  }
+  alert('Connection lost. This action could not be saved offline.');return null;
+ }
+}
+async function syncOfflineQueue(){
+ if(!navigator.onLine||!token)return;const items=await dbAll('queue');
+ for(const item of items){if(item.token!==token)continue;try{const r=await fetch('/api/'+item.path,{method:item.method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(item.body)});if(r.ok)await dbDelete('queue',item.id);else if(r.status>=400&&r.status<500)await dbDelete('queue',item.id);}catch(e){break}}
+ updateOfflineUI();
+}
+window.addEventListener('online',syncOfflineQueue);window.addEventListener('online',updateOfflineUI);window.addEventListener('offline',updateOfflineUI);
 function tab(name,btn){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));$(name).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(name==='inbox'&&activeChat)openChat(activeChat);if(name==='discover')loadPeople()}
 async function loadAll(){const me=await api('me');myId=me?.id??-1;await Promise.all([loadPosts(),loadPhotoPosts(),loadStories(),loadFollowing(),loadPeople()])}
 async function loadStories(){let a=await api('social/stories');if(a)$('stories').innerHTML=a.map(x=>'<div class="story"><b>'+esc(x.name)+'</b><p>'+esc(x.text)+'</p><small>'+new Date(x.created_at).toLocaleString()+'</small></div>').join('')||'<span class="muted">No stories yet.</span>'}
-async function publishStory(){let text=$('storyText').value.trim();if(!text)return alert('Write a story first');let a=await api('social/stories','POST',{text});if(a){$('storyText').value='';loadStories()}}
+async function publishStory(){let text=$('storyText').value.trim();if(!text)return alert('Write a story first');let a=await api('social/stories','POST',{text});if(a){$('storyText').value='';if(a.queued)alert('Saved on this device. Your story will publish when you reconnect.');loadStories()}}
 async function loadPosts(){let a=await api('social/posts');if(a)$('posts').innerHTML=a.map(x=>'<article class="post"><b>'+esc(x.owner_name)+'</b><h3>'+esc(x.title)+'</h3><p>'+esc(x.description)+'</p><small>'+new Date(x.created_at).toLocaleString()+'</small></article>').join('')||'<p class="muted">No posts yet. Be the first to share.</p>'}
 
 async function loadPhotoPosts(){
@@ -44,7 +79,7 @@ async function loadPhotoPosts(){
  }
 }
 async function loadPhotoComments(id,el){const a=await api('social/photo-posts/'+id+'/comments');if(a)el.querySelector('[data-comment-list]').innerHTML=a.map(x=>'<p><b>'+esc(x.name)+'</b>: '+esc(x.body)+'</p>').join('')||'<small>No comments yet.</small>'}
-async function publishPost(){const file=$('postPhoto').files[0];if(file){const fd=new FormData();fd.append('file',file);fd.append('caption',$('postBody').value.trim());const r=await fetch('/api/social/photo-posts',{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});const d=await r.json().catch(()=>({}));if(!r.ok)return alert(d.detail||'Photo upload failed');$('postPhoto').value='';$('postBody').value='';$('postTitle').value='';await loadPhotoPosts();return}let title=$('postTitle').value.trim(),description=$('postBody').value.trim();let a=await api('social/posts','POST',{title,description});if(a){$('postTitle').value='';$('postBody').value='';loadPosts()}}
+async function publishPost(){const file=$('postPhoto').files[0];if(file&&!navigator.onLine)return alert('Photo uploads need an internet connection. You can publish a text post offline.');if(file){const fd=new FormData();fd.append('file',file);fd.append('caption',$('postBody').value.trim());const r=await fetch('/api/social/photo-posts',{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});const d=await r.json().catch(()=>({}));if(!r.ok)return alert(d.detail||'Photo upload failed');$('postPhoto').value='';$('postBody').value='';$('postTitle').value='';await loadPhotoPosts();return}let title=$('postTitle').value.trim(),description=$('postBody').value.trim();let a=await api('social/posts','POST',{title,description});if(a){$('postTitle').value='';$('postBody').value='';if(a.queued)alert('Saved on this device. Your post will publish when you reconnect.');loadPosts()}}
 async function loadPeople(){let a=await api('social/directory');if(a){people=a;renderPeople()}}
 function renderPeople(){let q=($('findPeople')?.value||'').toLowerCase();let list=people.filter(x=>(x.name+' '+x.label+' '+x.role).toLowerCase().includes(q));$('people').innerHTML=list.map(x=>'<div class="person"><div><b>'+esc(x.label||x.name)+'</b><br><small>'+esc(x.role)+' · '+(x.online?'Online':'Offline')+'</small></div><div><button onclick="startChat('+x.id+',\''+esc(x.name).replace(/'/g,'&#39;')+'\')">Message</button> <button class="secondary" onclick="follow('+x.id+')">Follow</button></div></div>').join('')||'<p class="muted">No matching members.</p>'}
 async function follow(id){let a=await api('superapp/follow','POST',{user_id:id});if(a){alert('Following account');loadFollowing()}}
@@ -53,6 +88,6 @@ function startChat(id){activeChat=id;const person=people.find(x=>x.id===id);$('c
 async function openChat(id){let a=await api('social/messages/'+id);if(!a)return;$('chat').innerHTML='';for(const m of a){const el=document.createElement('div');el.className='bubble '+(String(m.sender_id)===String(myId)?'mine':'');el.innerHTML='<b>'+(String(m.sender_id)===String(myId)?'You':'Member')+'</b><p>'+esc(m.body)+'</p><small>'+new Date(m.created_at).toLocaleString()+'</small>';for(const at of (m.attachments||[])){const b=document.createElement('button');b.className='secondary';b.textContent='📎 '+at.name;b.onclick=()=>downloadAttachment(at.url,at.name);el.appendChild(b)}$('chat').appendChild(el)}if(!a.length)$('chat').textContent='Start the conversation.';$('chat').scrollTop=$('chat').scrollHeight}
 async function downloadAttachment(url,name){const r=await fetch(url,{headers:{Authorization:'Bearer '+token}});if(!r.ok)return alert('Unable to download attachment');const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
 let myId=null;
-async function sendMessage(){if(!activeChat)return alert('Choose a person in Discover first');const file=$('messageFile').files[0];let body=$('messageText').value.trim();if(file){const fd=new FormData();fd.append('file',file);fd.append('caption',body);const r=await fetch('/api/social/messages/'+activeChat+'/attachment',{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});const d=await r.json().catch(()=>({}));if(!r.ok)return alert(d.detail||'Attachment send failed');$('messageFile').value='';$('messageText').value='';openChat(activeChat);return}if(!body)return;let a=await api('social/messages','POST',{recipient_id:activeChat,body});if(a){$('messageText').value='';openChat(activeChat)}}
+async function sendMessage(){if(!activeChat)return alert('Choose a person in Discover first');const file=$('messageFile').files[0];let body=$('messageText').value.trim();if(file&&!navigator.onLine)return alert('Message attachments need an internet connection. You can send a text message offline.');if(file){const fd=new FormData();fd.append('file',file);const r=await fetch('/api/social/messages/'+activeChat+'/attachment',{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});const d=await r.json().catch(()=>({}));if(!r.ok)return alert(d.detail||'Attachment send failed');$('messageFile').value='';$('messageText').value='';openChat(activeChat);return}if(!body)return;let a=await api('social/messages','POST',{recipient_id:activeChat,body});if(a){$('messageText').value='';if(a.queued)alert('Message saved on this device and will send when you reconnect.');openChat(activeChat)}}
 loadAll();
 </script><script src="/static/pwa.js" defer></script></body></html>
