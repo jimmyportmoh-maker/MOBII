@@ -159,7 +159,7 @@ async function provider(){
  view.innerHTML=`<div class=c><h3>${status==='more_info'?'More information required':status==='rejected'?'Profile needs changes':'Complete provider registration'}</h3>${note}<p>1. Upload your National ID or passport. 2. Complete your business profile and M-Pesa payout number. 3. Submit once and wait for verification.</p><label>ID document type</label><select id=dtp>${d.doc_types.map(t=>`<option>${h(t)}</option>`).join('')}</select><label>Choose ID file (JPG, PNG or PDF, max 8 MB)</label><input id=df type=file accept=".jpg,.jpeg,.png,.pdf"><button onclick="upl()">Upload ID document</button><ul>${docsList}</ul></div>
  <div class=c><h3>Business profile</h3><label>Profile picture (optional, JPG/PNG, up to 100 MB)</label><input id="profilePhoto" type=file accept=".jpg,.jpeg,.png"><button class=l onclick="uploadProfilePhoto()">Upload profile picture</button><label>Business name</label><input id=pb placeholder="Business name" value="${h(p.business_name)}"><label>Business address</label><input id=pa placeholder="Address" value="${h(p.address)}"><label>Service area</label><input id=pr placeholder="e.g. Kisumu County or Country wide" value="${h(p.service_area)}"><label>Payout details (M-Pesa number)</label><input id=po placeholder="07XXXXXXXX" value="${h(p.payout_info)}" style="width:100%"><button onclick="save()">Submit profile for verification</button></div>`;
 }
-async function uploadProfilePhoto(btn){const input=$('profilePhoto'),file=input?.files?.[0];if(!file)return alert('Choose a profile photo first.');if(file.size>100*1024*1024)return alert('Photo must be 100 MB or smaller.');const form=new FormData();form.append('file',file);if(btn){btn.disabled=true;btn.textContent='Uploading…';}const result=await api('provider/profile-photo','POST',form,true);if(result){await provider();}else if(btn){btn.disabled=false;btn.textContent='Upload photo';}}\nfunction job(v){
+async function uploadProfilePhoto(btn){const input=$('profilePhoto'),file=input?.files?.[0];if(!file)return alert('Choose a profile photo first.');if(file.size>100*1024*1024)return alert('Photo must be 100 MB or smaller.');const form=new FormData();form.append('file',await compressProviderImage(file));if(btn){btn.disabled=true;btn.textContent='Uploading…';}const result=await api('provider/profile-photo','POST',form,true);if(result){await provider();}else if(btn){btn.disabled=false;btn.textContent='Upload photo';}}\nfunction job(v){
  const b=v.booking, status=ST[b.status]||b.status;
  let x=`<div class=c><b>Request #${b.id}: ${h(v.service)}</b><br><span class=t>${h(status)}</span><p><b>Customer:</b> ${h(v.customer_name||'Customer')} · ${h(v.customer_phone||'')}</p><p><b>Email:</b> ${h(v.customer_email||'')}</p><p><b>Preferred time:</b> ${h(b.scheduled_at||'Flexible')}</p><p><b>Customer request:</b> ${h(b.notes)}</p>`;
  if(b.status==='provider_selected')x+=`<p>This customer selected your service. Confirm whether you are available.</p><button onclick="providerAction(${b.id},'accept')">Accept request</button> <button class=d onclick="providerAction(${b.id},'decline')">Decline</button>`;
@@ -179,15 +179,15 @@ async function save(){
  const result=await api('provider/me','PATCH',{business_name:$('pb').value,address:$('pa').value,service_area:$('pr').value,payout_info:$('po').value,service_ids:[]});
  if(result){alert('Profile submitted. It is now waiting for verification.');await provider();}
 }
-async function publishService(){
+async async function compressProviderImage(file){if(!file||!file.type.startsWith('image/'))return file;try{const bitmap=await createImageBitmap(file);const max=1800,scale=Math.min(1,max/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));if(!blob||blob.size>=file.size)return file;return new File([blob],(file.name||'photo').replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});}catch(_){return file;}}\nasync function publishService(){
  const btn=$('publishBtn'), file=$('offerPhoto')?.files?.[0], serviceId=$('offerService')?.value;
- if(!serviceId){alert('No active service category is available for your profile. Contact support for assistance.');return;}
- if(!file){alert('Please choose a service photo.');return;}
- if(file.size>100*1024*1024){alert('Photo must be 100 MB or smaller.');return;}
+ if(!serviceId){await provider();return;}
+ if(!file){await provider();return;}
+ if(file.size>100*1024*1024){await provider();return;}
  const description=$('offerDescription').value.trim();
- if(description.length<20){alert('Please describe your service in at least 20 characters.');return;}
+ if(description.length<20){await provider();return;}
  if(btn){btn.disabled=true;btn.textContent='Publishing photo…';}
- const form=new FormData();form.append('service_id',serviceId);form.append('description',description);form.append('file',file);
+ const form=new FormData();form.append('service_id',serviceId);form.append('description',description);form.append('file',await compressProviderImage(file));
  const result=await api('provider/services','POST',form,true);
  if(result){await provider();}else if(btn){btn.disabled=false;btn.textContent='Publish service';}
 }
