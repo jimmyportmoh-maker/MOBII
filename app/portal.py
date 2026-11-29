@@ -558,3 +558,30 @@ def daraja_callback(payload: dict, db: Session = Depends(get_db)):
         note="Safaricom callback confirmed; 10% commission allocated; provider payout remains subject to finance release."))
     db.commit()
     return {"ResultCode":0,"ResultDesc":"Payment processed"}
+
+
+# ---- Provider payout preparation dashboard (read-only; no B2C transfers)
+@router.get("/api/admin/payouts")
+def payout_dashboard(u: User = Depends(require("finance")), db: Session = Depends(get_db)):
+    rows = []
+    eligible = ("approved", "delivered", "disputed", "released")
+    escrows = db.query(Escrow).filter(Escrow.status.in_(eligible)).order_by(Escrow.id.desc()).limit(500).all()
+    for e in escrows:
+        booking = db.get(Booking, e.booking_id)
+        provider = db.get(ProviderProfile, booking.provider_id) if booking and booking.provider_id else None
+        account = db.get(User, provider.user_id) if provider else None
+        if not booking or not provider:
+            continue
+        rows.append({
+            "escrow_id": e.id, "booking_id": booking.id, "provider": provider.business_name or (account.name if account else "Provider"),
+            "provider_email": account.email if account else "", "provider_phone": account.phone if account else "",
+            "payout_destination": provider.payout_info or "", "currency": e.currency,
+            "gross_amount": round(float(e.amount or 0), 2), "commission_pct": float(e.commission_pct or 10),
+            "commission_amount": round(float(e.commission_amount or 0), 2), "provider_amount": round(float(e.payout_amount or 0), 2),
+            "escrow_status": e.status, "payout_reference": e.payout_ref or "",
+            "queue_status": "paid_manually" if e.status == "released" else ("on_hold_dispute" if e.status == "disputed" else ("ready_for_review" if e.status == "approved" else "awaiting_customer_approval")),
+        })
+    totals = {"items": len(rows), "ready_kes": round(sum(x["provider_amount"] for x in rows if x["queue_status"] == "ready_for_review" and x["currency"] == "KES"), 2),
+              "held_kes": round(sum(x["provider_amount"] for x in rows if x["queue_status"] == "on_hold_dispute" and x["currency"] == "KES"), 2),
+              "paid_kes": round(sum(x["provider_amount"] for x in rows if x["queue_status"] == "paid_manually" and x["currency"] == "KES"), 2)}
+    return {"mode": "B2C_NOT_APPROVED", "automatic_transfers_enabled": False, "totals": totals, "items": rows}
