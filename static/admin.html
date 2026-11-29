@@ -45,7 +45,8 @@ async function checkComplete(kind,id,section){
  const result=await api('admin/verification/check/'+kind+'/'+id,'POST',{});
  if(result){alert(result.message+'\nStatus: '+result.status+(result.missing.length?'\nMissing: '+result.missing.join(', '):'\nAll required fields are present.'));show(section)}
 }
-\nasync function approveOrganization(id){
+
+async function approveOrganization(id){
  if(!confirm('Approve this organisation after checking its registration evidence?'))return;
  const result=await api('admin/organizations/'+id,'PATCH',{verification_status:'approved'});
  if(result){alert('Organisation approved.');show('organizations')}
