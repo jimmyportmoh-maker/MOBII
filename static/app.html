@@ -50,7 +50,7 @@ const h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ST={requested:'Choose a provider',provider_selected:'Waiting for provider',confirmed:'Provider accepted',completed:'Work completed – payment due',cancelled:'Cancelled',awaiting_payment:'Awaiting payment',payment_submitted:'Payment being checked',funded:'Paid – held in escrow',delivered:'Delivered – awaiting approval',approved:'Approved – payout pending',disputed:'Disputed – under review',released:'Completed – provider paid',refunded:'Refunded'};
 async function api(p,m='GET',b,form){let hd={};if(T)hd.Authorization='Bearer '+T;if(!form)hd['Content-Type']='application/json';
 let r=await fetch('/api/'+p,{method:m,headers:hd,body:form?b:b?JSON.stringify(b):undefined});let d=await r.json().catch(()=>({}));
-if(!r.ok){alert(typeof d.detail=='string'?d.detail:'Check your input');return null}return d}
+if(!r.ok){alert(typeof d.detail=='string'?d.detail:(d.detail?'Request could not be completed.':'Please check the information and try again.'));return null}return d}
 function authView(){view.innerHTML=`<div class="auth-shell">
 <div class="auth-card"><span class="auth-mark">WELCOME TO MOBI HUB</span><h2>Sign in</h2><p class="auth-sub">Welcome back. Sign in to manage your services and requests.</p>
 <label for="le">Email address</label><input id=le type=email autocomplete=email placeholder="Enter your email">
@@ -139,13 +139,13 @@ async function paySTK(id){
 async function provider(){
  let [d,sv]=await Promise.all([api('provider/me'),api('services')]);
  if(!d)return;
- const p=d.profile, docs=d.docs||[], offers=d.offers||[], status=p.verification_status;
+ const p=d.profile, docs=d.docs||[], offers=d.offers||[], status=p.verification_status;\n const registered=(p.service_ids||'').split(',').filter(Boolean); const chosenService=registered.find(id=>sv.some(x=>String(x.id)===id))||(sv[0]?String(sv[0].id):'');
  const hasId=docs.some(x=>['National ID','Passport'].includes(x.doc_type));
  const docsList=docs.map(x=>'<li>'+h(x.doc_type)+' – '+h(x.filename)+'</li>').join('')||'<li>No documents uploaded yet</li>';
  if(status==='approved'){
   const details=d.provider_details||{};
   view.innerHTML=`<div class=c><h2>Provider dashboard</h2><span class=t>Verified provider</span><div style="display:flex;align-items:center;gap:14px;margin:12px 0">${d.profile_photo_url?`<img src="${h(d.profile_photo_url)}" alt="Your profile picture" style="width:88px;height:88px;border-radius:50%;object-fit:cover">`:`<div style="width:88px;height:88px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:30px">👤</div>`}<div><b>Provider profile picture</b><br><input id="profilePhoto" type=file accept=".jpg,.jpeg,.png"><button class=l onclick="uploadProfilePhoto()">Upload photo</button><small>JPG/PNG · max 50 MB</small></div></div><h3>${h(p.business_name)}</h3><p><b>Contact person:</b> ${h(details.name)}</p><p><b>Email:</b> ${h(details.email)}</p><p><b>Phone:</b> ${h(details.phone)}</p><p><b>Address:</b> ${h(p.address)}</p><p><b>Service area:</b> ${h(p.service_area)}</p></div>
-  <div class=c><h3>Publish a service</h3><label>Choose catalogue service</label><select id=offerService><option value="">Choose a service…</option>${serviceOptions(sv)}</select><small>${sv.length} available services in the catalogue</small><label>Describe what you offer</label><textarea id=offerDescription rows=4 style="width:100%" placeholder="Describe your work, experience and service area"></textarea><label>Service photo (JPG or PNG, max 8 MB)</label><input id=offerPhoto type=file accept=".jpg,.jpeg,.png"><button onclick="publishService()">Publish service</button></div>
+  <div class=c><h3>Publish a service</h3><p>Your service category is selected automatically from your registered service profile.</p><input id=offerService type=hidden value="${chosenService}"><label>Describe what you offer</label><textarea id=offerDescription rows=4 style="width:100%" placeholder="Describe your work, experience and service area"></textarea><label>Service photo (JPG or PNG, max 8 MB)</label><input id=offerPhoto type=file accept=".jpg,.jpeg,.png"><button id=publishBtn onclick="publishService()">Publish service</button></div>
   <h3>Your published services</h3>${offers.map(o=>`<div class=c><b>${h(o.service)}</b><p>${h(o.description)}</p><img src="/api/service-photos/${o.id}" alt="Service photo" style="max-width:240px;max-height:180px;object-fit:cover;border-radius:8px"></div>`).join('')||'<p>No services published yet.</p>'}
   <h3>Service requests and jobs</h3>${d.jobs.map(job).join('')||'<div class=c>No requests yet. New customer requests will appear here.</div>'}`;
   return;
@@ -179,13 +179,16 @@ async function save(){
  if(result){alert('Profile submitted. It is now waiting for verification.');await provider();}
 }
 async function publishService(){
- const file=$('offerPhoto')?.files?.[0];
- if(!file)return alert('Choose a photo for this service.');
+ const btn=$('publishBtn'), file=$('offerPhoto')?.files?.[0], serviceId=$('offerService')?.value;
+ if(!serviceId){alert('No active service category is available for your profile. Contact support for assistance.');return;}
+ if(!file){alert('Please choose a service photo.');return;}
+ if(file.size>8*1024*1024){alert('Photo must be 8 MB or smaller.');return;}
  const description=$('offerDescription').value.trim();
- if(description.length<20)return alert('Please describe your service in at least 20 characters.');
- const form=new FormData();form.append('service_id',$('offerService').value);form.append('description',description);form.append('file',file);
+ if(description.length<20){alert('Please describe your service in at least 20 characters.');return;}
+ if(btn){btn.disabled=true;btn.textContent='Publishing…';}
+ const form=new FormData();form.append('service_id',serviceId);form.append('description',description);form.append('file',file);
  const result=await api('provider/services','POST',form,true);
- if(result){alert('Service published successfully.');await provider();}
+ if(result){await provider();}else if(btn){btn.disabled=false;btn.textContent='Publish service';}
 }
 function job(v){let b=v.booking,e=v.escrow,x=`<div class=c><b>#${b.id} ${h(v.service)}</b><br>${h(b.scheduled_at)} · ${h(e.currency)} ${e.amount} (you receive ${e.payout_amount})<br><b>Customer:</b> ${h(v.customer_name||'Customer')}<br><b>Phone:</b> ${h(v.customer_phone||'Not provided')}<br><b>Email:</b> ${h(v.customer_email||'Not provided')}<br><b>Customer notes:</b> ${h(b.notes)}<br><span class=t>${ST[e.status]}</span>`;
 if(e.status=='funded')x+=`<p>Customer has paid; funds are safe in escrow. Do the job, then:</p><button onclick="dlv(${e.id})">Mark as delivered</button>`;
