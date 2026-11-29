@@ -17,8 +17,8 @@ input,select{padding:10px;border-radius:9px;border:1px solid #536582;background:
 <main class="wrap">
 <section class="hero"><span class="pill">WATCH & PLAY</span><h1>Movies and entertainment</h1><p class="muted">Browse popular films available to watch here, or search the catalogue. Choose Games whenever you want to play.</p></section>
 <div class="tabs"><button class="active" onclick="showTab('movies',this)">🎬 Movies</button><button onclick="showTab('series',this)">📺 Series</button><button onclick="showTab('action',this)">💥 Action</button><button onclick="showTab('memes',this)">🇰🇪 Kenyan Memes</button><button onclick="showTab('songs',this)">🎵 Trending Songs</button><button onclick="showTab('games',this)">🎮 Games</button></div>
-<section id="movies"><div class="card"><h2>Popular movies</h2><p class="muted">Browse popular public-domain and openly licensed films. Select Watch to start playback inside Mobi Hub.</p><div class="row"><input id="movieQuery" placeholder="Search movie title or topic..." style="flex:1;min-width:190px"><button onclick="searchMovies()">Search</button></div><p id="movieStatus" class="small" aria-live="polite">Loading popular films…</p></div><div id="movieResults" class="movie"></div><div id="watchBox" class="hide"><div class="row" style="width:min(100%,520px);justify-content:space-between"><h3 id="watchTitle">Now watching</h3><div><button onclick="toggleFullScreen()">⛶ Full screen</button><button onclick="closeMovie()">✕ Close</button></div></div><iframe id="moviePlayer" allow="fullscreen; autoplay; picture-in-picture" allowfullscreen title="Mobi Hub video player"></iframe></div></section>
-<section id="series" class="hide"><div class="card"><h2>Series & TV episodes</h2><button onclick="loadCollection('series')">Load series</button><p id="seriesStatus" class="small">Browse open-licence series and episodes.</p></div><div id="seriesResults" class="movie"></div></section><section id="action" class="hide"><div class="card"><h2>Action movies</h2><input id="actionQuery" value="action"><button onclick="searchCollection('action')">Search action</button><p id="actionStatus" class="small"></p></div><div id="actionResults" class="movie"></div></section><section id="memes" class="hide"><div class="card"><h2>Kenyan memes 🇰🇪</h2><p>Community posts from r/Kenya.</p><button onclick="loadMemes()">Refresh memes</button><p id="memeStatus" class="small"></p></div><div id="memeResults" class="feedgrid"></div></section><section id="songs" class="hide"><div class="card"><h2>Trending Songs 🎵</h2><p>Global chart previews. Full tracks open with the music provider.</p><button onclick="loadSongs()">Refresh songs</button><p id="songStatus" class="small"></p></div><div id="songResults" class="feedgrid"></div></section><section id="games" class="hide"><h2>Games</h2><div id="gameList" class="grid"></div>
+<section id="movies"><div class="card"><h2>Popular movies</h2><p class="muted">Browse open-licence films with the newest release years first. Search the catalogue, then select Watch to play inside Mobi Hub.</p><div class="row"><input id="movieQuery" placeholder="Search movie title or topic..." style="flex:1;min-width:190px"><button onclick="searchMovies()">Search</button></div><p id="movieStatus" class="small" aria-live="polite">Loading popular films…</p></div><div id="movieResults" class="movie"></div><div id="watchBox" class="hide"><div class="row" style="width:min(100%,520px);justify-content:space-between"><h3 id="watchTitle">Now watching</h3><div><button onclick="toggleFullScreen()">⛶ Full screen</button><button onclick="closeMovie()">✕ Close</button></div></div><iframe id="moviePlayer" allow="fullscreen; autoplay; picture-in-picture" allowfullscreen title="Mobi Hub video player"></iframe></div></section>
+<section id="series" class="hide"><div class="card"><h2>Series & TV episodes</h2><button onclick="loadCollection('series')">Load series</button><p id="seriesStatus" class="small">Browse open-licence series and episodes.</p></div><div id="seriesResults" class="movie"></div></section><section id="action" class="hide"><div class="card"><h2>Action movies</h2><input id="actionQuery" value="action"><button onclick="searchCollection('action')">Search action</button><p id="actionStatus" class="small"></p></div><div id="actionResults" class="movie"></div></section><section id="memes" class="hide"><div class="card"><h2>Kenyan memes 🇰🇪</h2><p>A refreshed, newest-first public community feed.</p><button onclick="loadMemes()">Refresh memes</button><p id="memeStatus" class="small"></p></div><div id="memeResults" class="feedgrid"></div></section><section id="songs" class="hide"><div class="card"><h2>Trending Songs 🎵</h2><p>Current global chart previews. Play available clips here; open the official music page for full tracks.</p><button onclick="loadSongs()">Refresh songs</button><p id="songStatus" class="small"></p></div><div id="songResults" class="feedgrid"></div></section><section id="games" class="hide"><h2>Games</h2><div id="gameList" class="grid"></div>
 <div id="stage" class="card hide"><div class="row" style="justify-content:space-between"><h2 id="gameTitle">Game</h2><button onclick="closeGame()">✕ Close</button></div><p id="gameHelp" class="muted"></p><div id="gameArea"></div><p id="gameStatus" aria-live="polite"></p></div></section>
 
 <p class="small">Mobi Hub provides original mini-games and discovery of openly licensed films. It does not provide pirated copies or bypass subscriptions, regional restrictions or copyright controls.</p>
@@ -78,33 +78,74 @@ function(){let seq=[],pos=0;panel('<div class="grid" id="simon"></div><button id
 function(){panel('<canvas id="cv" width="320" height="260"></canvas><div class="row"><button id="l">◀</button><button id="r">▶</button><button id="go">Start</button></div>');let c=document.getElementById('cv'),x=c.getContext('2d'),px=140,coins=[],timer,score=0;function draw(){x.fillStyle='#07101d';x.fillRect(0,0,320,260);x.fillStyle='#38bdf8';x.fillRect(px,230,45,12);x.fillStyle='#fbbf24';coins.forEach(o=>{x.beginPath();x.arc(o.x,o.y,7,0,7);x.fill()})}function mv(d){px=Math.max(0,Math.min(275,px+d))}document.getElementById('l').onclick=()=>mv(-25);document.getElementById('r').onclick=()=>mv(25);document.getElementById('go').onclick=()=>{clearInterval(timer);coins=[];score=0;timer=setInterval(()=>{if(Math.random()<.08)coins.push({x:Math.random()*310,y:0});coins.forEach(o=>o.y+=3);coins=coins.filter(o=>{if(o.y>220&&o.x>px&&o.x<px+45){score++;return false}return o.y<260});say('Coins: '+score);draw()},30)};keyHandler=e=>{if(e.key==='ArrowLeft')mv(-20);if(e.key==='ArrowRight')mv(20)};document.addEventListener('keydown',keyHandler);cleanup=()=>clearInterval(timer);draw()},
 function(){panel('<canvas id="cv" width="340" height="280"></canvas><button id="go">Start targets</button>');let c=document.getElementById('cv'),x=c.getContext('2d'),target={x:80,y:90},score=0,timer;function draw(){x.fillStyle='#07101d';x.fillRect(0,0,340,280);x.fillStyle='#fb7185';x.beginPath();x.arc(target.x,target.y,18,0,7);x.fill();x.strokeStyle='white';x.beginPath();x.arc(target.x,target.y,8,0,7);x.stroke()}c.onclick=e=>{let r=c.getBoundingClientRect(),px=(e.clientX-r.left)*340/r.width,py=(e.clientY-r.top)*280/r.height;if(Math.hypot(px-target.x,py-target.y)<22){score++;say('Hits: '+score);target={x:25+Math.random()*290,y:25+Math.random()*230};draw()}else say('Missed!')};document.getElementById('go').onclick=()=>{score=0;target={x:80,y:90};draw();say('Tap the moving target!');clearInterval(timer);timer=setInterval(()=>{target.x=Math.max(20,Math.min(320,target.x+(Math.random()-.5)*35));target.y=Math.max(20,Math.min(260,target.y+(Math.random()-.5)*35));draw()},600)};cleanup=()=>clearInterval(timer);draw()}
 ];
-function movieQueryUrl(q){
- let query='mediatype:movies AND (licenseurl:"http://creativecommons.org/publicdomain/zero/1.0/" OR licenseurl:"https://creativecommons.org/publicdomain/zero/1.0/" OR licenseurl:"https://creativecommons.org/licenses/by/4.0/" OR licenseurl:"http://creativecommons.org/licenses/by/4.0/")';
- if(q) query+=' AND title:('+q.replace(/[^\w\s-]/g,' ').trim().split(/\s+/).filter(Boolean).map(w=>w+'*').join(' AND ')+')';
- return 'https://archive.org/advancedsearch.php?q='+encodeURIComponent(query)+'&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description&fl[]=creator&fl[]=runtime&rows=30&page=1&sort[]=downloads+desc&output=json';
+function archiveUrl(query){
+ const p=new URLSearchParams();p.set('q',query);
+ ['identifier','title','year','description','creator','runtime','licenseurl'].forEach(x=>p.append('fl[]',x));
+ p.set('rows','30');p.set('page','1');p.append('sort[]','year desc');p.set('output','json');
+ return 'https://archive.org/advancedsearch.php?'+p.toString();
 }
-function renderMovies(docs){
- let out=document.getElementById('movieResults');out.innerHTML='';
- docs.forEach(d=>{let el=document.createElement('article');el.className='movieitem';
- let img=document.createElement('img');img.loading='lazy';img.alt=(d.title||'Film')+' poster';img.src='https://archive.org/services/img/'+encodeURIComponent(d.identifier);img.onerror=()=>{img.style.display='none'};
- let title=document.createElement('h3');title.textContent=d.title||d.identifier;
- let info=document.createElement('p');info.className='small';info.textContent=[d.year||'Year not listed',d.creator||'Creator not listed',d.runtime?'Runtime '+d.runtime:''].filter(Boolean).join(' · ');
- let desc=document.createElement('p');desc.className='small';desc.textContent=(d.description||'Public-domain/open-licence film listing.').replace(/<[^>]*>/g,' ').slice(0,180);
- let btn=document.createElement('button');btn.textContent='▶ Watch';btn.onclick=()=>watchMovie(d.identifier,d.title||d.identifier);el.append(img,title,info,desc,btn);out.appendChild(el)});
+function cleanValue(v){return Array.isArray(v)?v.join(' '):String(v||'');}
+const rights='(licenseurl:"http://creativecommons.org/publicdomain/zero/1.0/" OR licenseurl:"https://creativecommons.org/publicdomain/zero/1.0/" OR licenseurl:"https://creativecommons.org/licenses/by/4.0/" OR licenseurl:"http://creativecommons.org/licenses/by/4.0/" OR licenseurl:"https://creativecommons.org/licenses/by-sa/4.0/" OR licenseurl:"http://creativecommons.org/licenses/by-sa/4.0/")';
+function buildQuery(term,kind){
+ let q='mediatype:movies AND '+rights;
+ if(kind==='series')q+=' AND (subject:television OR subject:tv OR subject:series OR title:episode OR collection:classic_tv)';
+ if(kind==='action')q+=' AND (subject:action OR subject:adventure OR subject:martial-arts)';
+ const words=cleanValue(term).trim().replace(/[^\w\s-]/g,' ').split(/\s+/).filter(Boolean);
+ if(words.length)q+=' AND title:('+words.map(w=>w+'*').join(' AND ')+')';
+ return q;
 }
-function loadTrendingMovies(){let st=document.getElementById('movieStatus');st.textContent='Loading popular films…';
- fetch(movieQueryUrl('')).then(r=>{if(!r.ok)throw Error('Catalogue unavailable');return r.json()}).then(data=>{let docs=data.response?.docs||[];st.textContent=docs.length?'Popular films · sorted by archive downloads.':'No films are available right now.';renderMovies(docs)}).catch(()=>{st.textContent='The movie catalogue could not load. Check your connection and try Search again.'});
+function renderCatalogue(docs,target){
+ const out=document.getElementById(target);out.innerHTML='';
+ docs.forEach(d=>{
+  const e=document.createElement('article');e.className='movieitem';
+  const im=document.createElement('img');im.loading='lazy';im.alt=(d.title||'Film')+' poster';im.src='https://archive.org/services/img/'+encodeURIComponent(d.identifier);im.onerror=()=>im.style.display='none';
+  const h=document.createElement('h3');h.textContent=d.title||d.identifier;
+  const p=document.createElement('p');p.className='small';p.textContent=[d.year||'Release year not listed',d.creator||'',d.runtime?'Runtime '+d.runtime:''].filter(Boolean).join(' · ');
+  const desc=document.createElement('p');desc.className='small';desc.textContent=cleanValue(d.description||'Open-licence catalogue title.').replace(/<[^>]*>/g,' ').slice(0,180);
+  const b=document.createElement('button');b.textContent='▶ Watch in Mobi Hub';b.onclick=()=>watchMovie(d.identifier,d.title||d.identifier);
+  e.append(im,h,p,desc,b);out.append(e);
+ });
 }
-function searchMovies(){let q=document.getElementById('movieQuery').value.trim(),st=document.getElementById('movieStatus');if(!q){
-function renderInto(docs,target){let out=document.getElementById(target);out.innerHTML='';docs.forEach(d=>{let e=document.createElement('article');e.className='movieitem';let im=document.createElement('img');im.src='https://archive.org/services/img/'+encodeURIComponent(d.identifier);im.alt=d.title||'Video';let h=document.createElement('h3');h.textContent=d.title||d.identifier;let b=document.createElement('button');b.textContent='▶ Watch';b.onclick=()=>watchMovie(d.identifier,d.title||d.identifier);e.append(im,h,b);out.append(e)})}
-function loadCollection(k){let q=k==='series'?'mediatype:movies AND (subject:television OR subject:series OR title:episode)':'mediatype:movies AND title:(action*)';let s=document.getElementById(k+'Status');s.textContent='Loading…';fetch('https://archive.org/advancedsearch.php?q='+encodeURIComponent(q)+'&fl[]=identifier&fl[]=title&rows=24&page=1&sort[]=downloads+desc&output=json').then(r=>r.json()).then(d=>{let a=d.response?.docs||[];s.textContent=a.length+' results';renderInto(a,k+'Results')}).catch(()=>s.textContent='Catalogue unavailable. Try again.')}
-function searchCollection(){let q=document.getElementById('actionQuery').value.trim()||'action';let s=document.getElementById('actionStatus');s.textContent='Searching…';fetch(movieQueryUrl(q)).then(r=>r.json()).then(d=>{let a=d.response?.docs||[];s.textContent=a.length+' results';renderInto(a,'actionResults')}).catch(()=>s.textContent='Search unavailable.')}
-function loadMemes(){let s=document.getElementById('memeStatus'),o=document.getElementById('memeResults');s.textContent='Loading…';o.innerHTML='';fetch('https://www.reddit.com/r/Kenya/search.json?q=meme&restrict_sr=1&sort=hot&limit=24').then(r=>r.json()).then(d=>{let a=d.data?.children||[];a.forEach(p=>{let x=p.data,e=document.createElement('article');e.className='feedcard';let h=document.createElement('h3');h.textContent=x.title;e.append(h);if(x.thumbnail&&x.thumbnail.startsWith('http')){let im=document.createElement('img');im.src=x.thumbnail;im.alt='Meme';e.append(im)}let l=document.createElement('a');l.href='https://reddit.com'+x.permalink;l.target='_blank';l.textContent='Open post';e.append(l);o.append(e)});s.textContent=a.length+' posts loaded.'}).catch(()=>s.textContent='Community feed unavailable. Try later.')}
-function loadSongs(){let s=document.getElementById('songStatus'),o=document.getElementById('songResults');s.textContent='Loading global chart…';o.innerHTML='';fetch('https://api.deezer.com/chart/0/tracks?limit=30&output=json').then(r=>r.json()).then(d=>{let a=d.data||[];a.forEach(t=>{let e=document.createElement('article');e.className='feedcard';let im=document.createElement('img');im.src=t.album?.cover_medium||'';im.alt='Album cover';let h=document.createElement('h3');h.textContent=t.title;let p=document.createElement('p');p.textContent=t.artist?.name||'';let au=document.createElement('audio');au.controls=true;au.preload='none';au.src=t.preview||'';let l=document.createElement('a');l.href=t.link;l.target='_blank';l.textContent='Open full track';e.append(im,h,p,au,l);o.append(e)});s.textContent='Loaded '+a.length+' global chart tracks.'}).catch(()=>s.textContent='Music chart unavailable.')}
-
-loadTrendingMovies();return}
- st.textContent='Searching films…';document.getElementById('movieResults').innerHTML='';
- fetch(movieQueryUrl(q)).then(r=>{if(!r.ok)throw Error('Catalogue unavailable');return r.json()}).then(data=>{let docs=data.response?.docs||[];st.textContent=docs.length?docs.length+' films found.':'No matching films found. Try another title or topic.';renderMovies(docs)}).catch(()=>{st.textContent='Search could not reach the movie catalogue. Please try again.'});
+async function getCatalogue(query,target,statusId){
+ const status=document.getElementById(statusId),out=document.getElementById(target);status.textContent='Loading catalogue…';out.innerHTML='';
+ try{const r=await fetch(archiveUrl(query));if(!r.ok)throw Error('Catalogue unavailable');const d=await r.json();const docs=d.response?.docs||[];renderCatalogue(docs,target);status.textContent=docs.length?docs.length+' open-catalogue titles · newest release years first.':'No matching open-licence titles found. Try another search.';}
+ catch(e){status.textContent='Catalogue temporarily unavailable. Please refresh and try again.';}
+}
+function loadTrendingMovies(){getCatalogue(buildQuery('','movies'),'movieResults','movieStatus');}
+function searchMovies(){getCatalogue(buildQuery(document.getElementById('movieQuery').value,'movies'),'movieResults','movieStatus');}
+function loadCollection(k){const term=document.getElementById(k+'Query')?.value||'';getCatalogue(buildQuery(term,k),k+'Results',k+'Status');}
+function searchCollection(k){loadCollection(k);}
+function loadMemes(){
+ const status=document.getElementById('memeStatus'),out=document.getElementById('memeResults');status.textContent='Refreshing newest community memes…';out.innerHTML='';
+ Promise.all(['Kenya','Nairobi'].map(sub=>fetch('https://www.reddit.com/r/'+sub+'/search.json?q=meme%20OR%20memes&restrict_sr=1&sort=new&limit=25').then(r=>{if(!r.ok)throw Error('Feed unavailable');return r.json()})))
+ .then(results=>{
+  let posts=[];results.forEach(d=>(d.data?.children||[]).forEach(p=>posts.push(p.data)));
+  posts=posts.filter(p=>!p.over_18&&!p.stickied&&p.url).sort((a,b)=>(b.created_utc||0)-(a.created_utc||0)).slice(0,30);
+  posts.forEach(p=>{
+   const e=document.createElement('article');e.className='feedcard';const h=document.createElement('h3');h.textContent=p.title||'Community meme';e.append(h);
+   const video=p.media?.reddit_video?.fallback_url;
+   const image=p.preview?.images?.[0]?.source?.url?.replace(/&amp;/g,'&')||((p.url||'').match(/\.(jpg|jpeg|png|gif|webp)(\?|$)/i)?p.url:null);
+   if(video){const v=document.createElement('video');v.src=video;v.controls=true;v.playsInline=true;v.preload='none';v.style='width:100%;max-height:65vh;border-radius:10px';e.append(v);}
+   else if(image){const im=document.createElement('img');im.src=image;im.alt='Community meme';im.loading='lazy';e.append(im);}
+   const meta=document.createElement('p');meta.className='small';meta.textContent='r/'+p.subreddit+' · '+(p.ups||0)+' votes';e.append(meta);
+   const a=document.createElement('a');a.href='https://www.reddit.com'+p.permalink;a.target='_blank';a.rel='noopener';a.textContent='View community post';e.append(a);out.append(e);
+  });
+  status.textContent=posts.length?'Showing '+posts.length+' newest public posts. Tap Refresh memes for new posts.':'No recent meme posts found. Refresh later.';
+ }).catch(()=>status.textContent='The public meme feed could not load in this browser. Try again later.');
+}
+async function loadSongs(){
+ const status=document.getElementById('songStatus'),out=document.getElementById('songResults');status.textContent='Refreshing global chart…';out.innerHTML='';
+ try{const r=await fetch('https://api.deezer.com/chart/0/tracks?limit=30&output=json');if(!r.ok)throw Error('Chart unavailable');const d=await r.json();const tracks=d.data||[];
+ tracks.forEach(t=>{
+  const e=document.createElement('article');e.className='feedcard';const im=document.createElement('img');im.src=t.album?.cover_medium||'';im.alt='Album cover';im.loading='lazy';
+  const h=document.createElement('h3');h.textContent=t.title||'Track';const p=document.createElement('p');p.textContent=t.artist?.name||'';
+  const au=document.createElement('audio');au.controls=true;au.preload='none';if(t.preview)au.src=t.preview;else au.hidden=true;
+  const note=document.createElement('p');note.className='small';note.textContent='Playable preview clip; full-track access is on the official music service.';
+  const a=document.createElement('a');a.href=t.link||'#';a.target='_blank';a.rel='noopener';a.textContent='Open official track page';
+  e.append(im,h,p,au,note,a);out.append(e);
+ });
+ status.textContent=tracks.length?'Loaded '+tracks.length+' current global chart tracks.':'No chart tracks returned.';
+ }catch(e){status.textContent='The chart feed could not load in this browser. Try Refresh songs again.';}
 }
 function watchMovie(id,title){document.getElementById('watchBox').classList.remove('hide');document.getElementById('watchTitle').textContent=title;document.getElementById('moviePlayer').src='https://archive.org/embed/'+encodeURIComponent(id)+'?autoplay=1';document.body.style.overflow='hidden'}
 function toggleFullScreen(){let b=document.getElementById('watchBox');if(!document.fullscreenElement)(b.requestFullscreen||b.webkitRequestFullscreen)?.call(b);else document.exitFullscreen?.()}function closeMovie(){document.getElementById('moviePlayer').src='about:blank';document.getElementById('watchBox').classList.add('hide');document.body.style.overflow=''}
