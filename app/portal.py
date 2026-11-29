@@ -552,6 +552,8 @@ def daraja_callback(payload: dict, db: Session = Depends(get_db)):
     else:
         escrow.amount=paid_amount; escrow.commission_pct=10; escrow.commission_amount=commission
         escrow.payout_amount=payout; escrow.customer_ref=receipt; escrow.status="funded"
+    db.add(escrow)
+    db.flush()
     db.add(EscrowEvent(escrow_id=escrow.id, actor_id=booking.customer_id, event="daraja_payment_confirmed",
         note="Safaricom callback confirmed; 10% commission allocated; provider payout remains subject to finance release."))
     db.commit()
