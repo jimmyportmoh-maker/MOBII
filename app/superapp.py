@@ -222,3 +222,41 @@ def global_search(q:str,u:User=Depends(current_user),db:Session=Depends(get_db))
     services=[{"id":x.id,"name":x.name,"description":x.description} for x in db.query(Service).filter(Service.active==True,Service.name.ilike(f"%{term}%")).limit(20).all()]
     products=[{"id":x.id,"title":x.title,"price":x.price,"currency":x.currency} for x in db.query(Product).filter(Product.active==True,Product.title.ilike(f"%{term}%")).limit(20).all()]
     return {"people":people,"services":services,"products":products}
+
+class GroupMessage(Base):
+    __tablename__ = "superapp_group_messages"
+    id=Column(Integer, primary_key=True); group_id=Column(Integer, ForeignKey("superapp_groups.id"))
+    sender_id=Column(Integer, ForeignKey("users.id")); body=Column(Text); created_at=Column(DateTime, default=datetime.utcnow)
+
+class UserBlock(Base):
+    __tablename__ = "superapp_user_blocks"
+    id=Column(Integer, primary_key=True); blocker_id=Column(Integer, ForeignKey("users.id"))
+    blocked_id=Column(Integer, ForeignKey("users.id")); created_at=Column(DateTime, default=datetime.utcnow)
+
+class GroupMessageIn(BaseModel):
+    body:str=Field(min_length=1,max_length=4000)
+
+@router.get("/api/superapp/groups/{gid}/messages")
+def group_messages(gid:int,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    if not db.query(GroupMember).filter_by(group_id=gid,user_id=u.id).first():
+        raise HTTPException(403,"Join this group to view its messages")
+    return [{"id":m.id,"sender_id":m.sender_id,"sender_name":(db.get(User,m.sender_id).name if db.get(User,m.sender_id) else "Member"),"body":m.body,"created_at":m.created_at} for m in db.query(GroupMessage).filter_by(group_id=gid).order_by(GroupMessage.id.desc()).limit(100).all()][::-1]
+
+@router.post("/api/superapp/groups/{gid}/messages")
+def send_group_message(gid:int,b:GroupMessageIn,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    if not db.query(GroupMember).filter_by(group_id=gid,user_id=u.id).first():
+        raise HTTPException(403,"Join this group to send messages")
+    m=GroupMessage(group_id=gid,sender_id=u.id,body=b.body.strip());db.add(m);db.commit();db.refresh(m)
+    return {"id":m.id,"sender_id":m.sender_id,"sender_name":u.name,"body":m.body,"created_at":m.created_at}
+
+class BlockIn(BaseModel):
+    user_id:int
+@router.post("/api/superapp/block")
+def block_user(b:BlockIn,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    if b.user_id==u.id or not db.get(User,b.user_id): raise HTTPException(400,"Invalid account")
+    if not db.query(UserBlock).filter_by(blocker_id=u.id,blocked_id=b.user_id).first():
+        db.add(UserBlock(blocker_id=u.id,blocked_id=b.user_id));db.commit()
+    return {"ok":True}
+@router.delete("/api/superapp/block/{user_id}")
+def unblock_user(user_id:int,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    db.query(UserBlock).filter_by(blocker_id=u.id,blocked_id=user_id).delete();db.commit();return {"ok":True}
