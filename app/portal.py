@@ -371,7 +371,8 @@ def social_profile(user_id:int,u:User=Depends(current_user),db:Session=Depends(g
     else: details={"name":target.name}
     posts=db.query(MarketplacePost).filter_by(user_id=target.id,active=True).order_by(MarketplacePost.id.desc()).limit(100).all()
     return {"id":target.id,"name":target.name,"role":target.role,"label":label,"photo":photo,"online":bool(target.presence_at and (datetime.utcnow()-target.presence_at).total_seconds()<120),"details":details,"posts":[row(x) for x in posts]}
-\n@router.post("/api/social/messages")
+
+@router.post("/api/social/messages")
 def send_message(data:dict,u:User=Depends(current_user),db:Session=Depends(get_db)):
     recipient_id=int(data.get("recipient_id",0)); body=str(data.get("body","")).strip()
     recipient=db.get(User,recipient_id)
