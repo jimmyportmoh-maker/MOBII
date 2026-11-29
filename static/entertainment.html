@@ -142,19 +142,29 @@ function addTikTokVideo(){
  items.unshift({id,addedAt:Date.now()});saveTikTokFeed(items);field.value='';renderTikTokFeed();document.getElementById('memeStatus').textContent='Video added. It will play here if TikTok permits embedding.';
 }
 function clearTikTokFeed(){if(!confirm('Clear the TikTok videos saved on this device?'))return;saveTikTokFeed([]);renderTikTokFeed()}
+function openMobiTikTokFeed(){
+ const viewer=document.getElementById('memeViewer');viewer.classList.remove('hide');
+ viewer.style.display='flex';
+}
+function closeMemeFeed(){
+ const viewer=document.getElementById('memeViewer');viewer.classList.add('hide');viewer.style.display='';
+ document.querySelectorAll('#memeStream iframe').forEach(frame=>frame.src='about:blank');
+}
 function renderTikTokFeed(){
- const out=document.getElementById('memeResults');if(!out)return;out.innerHTML='';
+ const out=document.getElementById('memeResults'),stream=document.getElementById('memeStream');if(!out||!stream)return;out.innerHTML='';stream.innerHTML='';
  const items=readTikTokFeed();
  if(!items.length){const p=document.createElement('p');p.className='small';p.textContent='No videos have been added yet. Add public Kenyan TikTok video links above to build this feed.';out.append(p);return}
  items.forEach((item,index)=>{
   const card=document.createElement('article');card.className='feedcard';
-  const title=document.createElement('h3');title.textContent='🇰🇪 Video '+(index+1);
-  const frame=document.createElement('iframe');frame.src='https://www.tiktok.com/player/v1/'+item.id+'?controls=1&description=1&music_info=1&fullscreen_button=1';frame.title='TikTok video playing inside Mobi Hub';frame.loading=index<2?'eager':'lazy';frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';frame.style.cssText='width:100%;height: min(78vh,650px);aspect-ratio:9/16;border:0;border-radius:12px;background:#050914';
-  const note=document.createElement('p');note.className='small';note.textContent='Official TikTok player · playback availability is controlled by TikTok';
-  const remove=document.createElement('button');remove.textContent='Remove from feed';remove.onclick=()=>{saveTikTokFeed(readTikTokFeed().filter(x=>x.id!==item.id));renderTikTokFeed()};
-  card.append(title,frame,note,remove);out.append(card);
+  const title=document.createElement('h3');title.textContent='🇰🇪 Public video '+(index+1);
+  const watch=document.createElement('button');watch.textContent='▶ Watch in Mobi Hub';watch.onclick=()=>{openMobiTikTokFeed();stream.scrollTop=index*stream.clientHeight};
+  const remove=document.createElement('button');remove.textContent='Remove';remove.style.marginLeft='8px';remove.onclick=()=>{saveTikTokFeed(readTikTokFeed().filter(x=>x.id!==item.id));renderTikTokFeed()};
+  card.append(title,watch,remove);out.append(card);
+  const slide=document.createElement('section');slide.className='memeSlide';
+  const frame=document.createElement('iframe');frame.src='https://www.tiktok.com/player/v1/'+item.id+'?controls=1&description=1&music_info=1&fullscreen_button=1';frame.title='TikTok video playing inside Mobi Hub';frame.loading=index<2?'eager':'lazy';frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';frame.style.cssText='width:min(100%,430px);height:calc(100dvh - 150px);aspect-ratio:9/16;border:0;border-radius:12px;background:#050914';
+  const caption=document.createElement('div');caption.className='memeCaption';const h=document.createElement('h3');h.textContent='🇰🇪 Kenyan TikTok · '+(index+1);const hint=document.createElement('p');hint.className='memeHint';hint.textContent='Swipe up or down for another video · Official TikTok embedded player';caption.append(h,hint);slide.append(frame,caption);stream.append(slide);
  });
- document.getElementById('memeStatus').textContent=items.length+' public video link(s) saved on this device.';
+ document.getElementById('memeStatus').textContent=items.length+' public video(s) saved on this device. Tap Watch in Mobi Hub to swipe through the feed.';
 }
 function loadMemes(){renderTikTokFeed()}
 async function loadSongs(){
