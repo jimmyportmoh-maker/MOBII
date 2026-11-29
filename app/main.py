@@ -127,6 +127,9 @@ def update(res: str, rid: int, body: dict, u: User = Depends(current_user), db: 
     if res == "users" and (o.role == "super" or o.id == u.id) and u.role != "super": raise HTTPException(403)
     if res == "users" and "role" in body and u.role != "super": raise HTTPException(403, "Only Super Admin can change roles")
     ch = {k: v for k, v in body.items() if k in fields}
+    if res == "organizations" and ch.get("verification_status") == "approved":
+        if not (o.business_name or "").strip() or not (o.address or "").strip() or not (o.evidence_photo or "").strip():
+            raise HTTPException(400, "Cannot approve: organisation name, address and evidence photo are required")
     if res == "providers" and ch.get("verification_status") == "approved":
         types = {d.doc_type for d in db.query(VerificationDoc).filter_by(provider_id=rid)}
         if not types & {"National ID", "Passport"}: raise HTTPException(400, "Cannot approve: no ID document uploaded")
