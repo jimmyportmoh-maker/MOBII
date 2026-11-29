@@ -16,7 +16,8 @@ UPLOADS = os.path.join(os.path.dirname(__file__), "..", "private_uploads")
 os.makedirs(UPLOADS, exist_ok=True)
 DOC_TYPES = ["National ID", "Passport", "Selfie with ID", "Business registration", "Professional licence", "Other"]
 ALLOWED, MAXB = {".pdf", ".jpg", ".jpeg", ".png"}, 8 * 1024 * 1024
-PROFILE_MAXB = 100 * 1024 * 1024\nSERVICE_PHOTO_MAXB = 100 * 1024 * 1024
+PROFILE_MAXB = 100 * 1024 * 1024
+SERVICE_PHOTO_MAXB = 100 * 1024 * 1024
 class SocialPhotoPost(Base):
     __tablename__="mobi_social_photo_posts"
     id=Column(Integer,primary_key=True)
