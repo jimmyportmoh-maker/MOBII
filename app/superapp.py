@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field\nimport os, uuid, shutil
 from sqlalchemy import Column, Integer, String, Text, Float, DateTime, ForeignKey, Boolean
 from sqlalchemy.orm import Session
 from .db import Base, get_db
-from .models import User, Service, DirectMessage
+from .models import User, Service, DirectMessage, OrganizationProfile, ProviderProfile
 from .security import current_user
 
 router = APIRouter()
