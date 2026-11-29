@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, inspect, text
 from .db import Base, engine, get_db, Session as SessionLocal
 from .models import *
+from .superapp import router as superapp_router
 from .security import hash_pw, check_pw, make_token, current_user, require
 from .seed import seed
 
@@ -22,6 +23,7 @@ with engine.begin() as conn:
         conn.execute(text("ALTER TABLE providers ADD COLUMN profile_photo_filename VARCHAR(300) DEFAULT ''"))
 with SessionLocal() as _s: seed(_s)
 app = FastAPI(title="Mobi Hub")
+app.include_router(superapp_router)
 
 # resource -> (model, roles allowed, writable fields, creatable)
 R = {
@@ -156,4 +158,6 @@ STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
 def home(): return FileResponse(os.path.join(STATIC, "app.html"))
 @app.get("/admin")
 def admin_page(): return FileResponse(os.path.join(STATIC, "admin.html"))
+@app.get("/superapp")
+def superapp_page(): return FileResponse(os.path.join(STATIC, "superapp.html"))
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "..", "static")), name="static")
