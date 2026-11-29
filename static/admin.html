@@ -12,7 +12,7 @@ main{flex:1;padding:18px;overflow:auto;min-width:0}.g{display:grid;grid-template
 .k{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}.k b{font-size:22px;display:block}.k span{color:var(--mut)}
 .w{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--card)}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 .f{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}@media(max-width:700px){#app{flex-direction:column}nav{width:auto;display:flex;overflow-x:auto}nav b{display:none}}
-</style></head><body>
+</style><link rel="manifest" href="/static/manifest.webmanifest"><meta name="theme-color" content="#123f70"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="/static/mobi-icon.svg"></head><body>
 <div id="login"><h2>Mobi Hub<br><small>Global Administration</small></h2>
 <input id="em" placeholder="Email" style="width:100%;margin:6px 0"><input id="pw" type="password" placeholder="Password" style="width:100%;margin:6px 0">
 <button onclick="login()" style="width:100%">Sign in</button><p id="err" style="color:#c33"></p></div>
@@ -67,4 +67,4 @@ async function create(k){let b={};CREATE[k].forEach(f=>{let v=document.getElemen
 async function addAdmin(){if(await api('admin/users','POST',{email:a_e.value,name:a_n.value,password:a_p.value,role:a_r.value}))show('users')}
 async function viewDoc(id){let r=await fetch(`/api/admin/documents/${id}/file`,{headers:H()});if(!r.ok)return alert('Cannot open');open(URL.createObjectURL(await r.blob()))}
 if(T)start();
-</script></body></html>
+</script><script src="/static/pwa.js" defer></script></body></html>
