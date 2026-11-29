@@ -31,7 +31,7 @@ async function dbAll(store){const db=await dbOpen();return new Promise((resolve,
 async function dbDelete(store,key){const db=await dbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction(store,'readwrite');tx.objectStore(store).delete(key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
 function updateOfflineUI(){const offline=!navigator.onLine;const bar=$('offlineBar');if(bar){bar.style.display=offline?'block':'none';}dbAll('queue').then(q=>{const el=$('pendingCount');if(el)el.textContent=q.length?'· '+q.length+' update(s) waiting to sync':''})}
 async function api(path,method='GET',body){
- if(!token){alert('Please sign in to MOBI first.');location.href='/app';return null}
+ if(!token){location.replace('/app?next=communication');return null}
  const key=token.slice(-18)+':'+path;
  if(!navigator.onLine&&method==='GET')return await dbGet('cache',key)??null;
  if(!navigator.onLine&&method!=='GET'){
