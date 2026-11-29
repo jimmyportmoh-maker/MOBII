@@ -71,8 +71,8 @@ def register(b: Register, db: Session = Depends(get_db)):
     email = b.email.strip().lower()
     if "@" not in email or "." not in email.rsplit("@", 1)[-1]:
         raise HTTPException(400, "Enter a valid email address.")
-    if b.role not in ("customer", "provider"):
-        raise HTTPException(400, "Role must be customer or provider")
+    if b.role not in ("customer", "provider", "organization"):
+        raise HTTPException(400, "Role must be customer, provider or organization")
     if len(b.password) < 8:
         raise HTTPException(400, "Password must be 8+ characters")
     if not b.name.strip():
@@ -85,6 +85,8 @@ def register(b: Register, db: Session = Depends(get_db)):
     db.flush()
     if b.role == "provider":
         db.add(ProviderProfile(user_id=u.id, business_name=b.business_name.strip()))
+    elif b.role == "organization":
+        db.add(OrganizationProfile(user_id=u.id, business_name=b.business_name.strip()))
     db.commit()
     return {"token": make_token(u), "role": u.role, "message": "Account created successfully."}
 
