@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from .db import get_db
 from .models import *
 from .security import current_user, require
+from .superapp import UserBlock
 
 router = APIRouter()
 UPLOADS = os.path.join(os.path.dirname(__file__), "..", "private_uploads")
@@ -377,12 +378,14 @@ def send_message(data:dict,u:User=Depends(current_user),db:Session=Depends(get_d
     recipient_id=int(data.get("recipient_id",0)); body=str(data.get("body","")).strip()
     recipient=db.get(User,recipient_id)
     if not recipient or recipient.status!="active" or recipient.id==u.id: raise HTTPException(404,"Recipient not found")
+    if db.query(UserBlock).filter(((UserBlock.blocker_id==u.id)&(UserBlock.blocked_id==recipient_id))|((UserBlock.blocker_id==recipient_id)&(UserBlock.blocked_id==u.id))).first(): raise HTTPException(403,"Messaging is unavailable because one account has blocked the other")
     if not body: raise HTTPException(400,"Message cannot be empty")
     msg=DirectMessage(sender_id=u.id,recipient_id=recipient_id,body=body)
     db.add(msg);db.commit();db.refresh(msg);return row(msg)
 
 @router.get("/api/social/messages/{other_id}")
 def conversation(other_id:int,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    if db.query(UserBlock).filter(((UserBlock.blocker_id==u.id)&(UserBlock.blocked_id==other_id))|((UserBlock.blocker_id==other_id)&(UserBlock.blocked_id==u.id))).first(): raise HTTPException(403,"Messaging is unavailable because one account has blocked the other")
     return [row(m) for m in db.query(DirectMessage).filter(
         ((DirectMessage.sender_id==u.id)&(DirectMessage.recipient_id==other_id))|
         ((DirectMessage.sender_id==other_id)&(DirectMessage.recipient_id==u.id))
