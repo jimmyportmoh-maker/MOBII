@@ -8,7 +8,7 @@ class User(Base):
     email=Column(String(200),unique=True,index=True); name=Column(String(200)); phone=Column(String(40))
     password_hash=Column(String(200))
     role=Column(String(30),default="customer")  # customer|provider|super|verification|operations|finance|support|catalogue|analytics
-    status=Column(String(20),default="active")  # active|suspended|blocked
+    status=Column(String(20),default="active")  # active|suspended|blocked\n    presence_at=Column(DateTime,nullable=True)
     country=Column(String(60),default="Kenya"); created_at=now()
 class ProviderProfile(Base):
     __tablename__="providers"; id=pk()
