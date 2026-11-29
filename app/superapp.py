@@ -1,6 +1,6 @@
 from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
+from pydantic import BaseModel, Field\nimport os, uuid, shutil
 from sqlalchemy import Column, Integer, String, Text, Float, DateTime, ForeignKey, Boolean
 from sqlalchemy.orm import Session
 from .db import Base, get_db
@@ -8,6 +8,33 @@ from .models import User, Service, DirectMessage
 from .security import current_user
 
 router = APIRouter()
+VIDEO_DIR=os.path.abspath(os.path.join(os.path.dirname(__file__),"..","private_uploads","short_videos"))
+os.makedirs(VIDEO_DIR,exist_ok=True)
+MAX_VIDEO_BYTES=50*1024*1024
+ALLOWED_VIDEO_TYPES={"video/mp4":".mp4","video/webm":".webm","video/quicktime":".mov"}
+class ShortVideo(Base):
+    __tablename__="make_your_day_videos"
+    id=Column(Integer,primary_key=True)
+    user_id=Column(Integer,ForeignKey("users.id"),index=True)
+    caption=Column(String(2200),default="")
+    stored_name=Column(String(100),unique=True)
+    original_name=Column(String(255),default="")
+    status=Column(String(20),default="published")
+    views=Column(Integer,default=0)
+    created_at=Column(DateTime,default=datetime.utcnow)
+class ShortVideoLike(Base):
+    __tablename__="make_your_day_likes"
+    id=Column(Integer,primary_key=True)
+    video_id=Column(Integer,ForeignKey("make_your_day_videos.id"),index=True)
+    user_id=Column(Integer,ForeignKey("users.id"),index=True)
+class ShortVideoComment(Base):
+    __tablename__="make_your_day_comments"
+    id=Column(Integer,primary_key=True)
+    video_id=Column(Integer,ForeignKey("make_your_day_videos.id"),index=True)
+    user_id=Column(Integer,ForeignKey("users.id"))
+    body=Column(String(1000))
+    created_at=Column(DateTime,default=datetime.utcnow)
+
 
 class Notice(Base):
     __tablename__ = "superapp_notifications"
@@ -260,3 +287,81 @@ def block_user(b:BlockIn,u:User=Depends(current_user),db:Session=Depends(get_db)
 @router.delete("/api/superapp/block/{user_id}")
 def unblock_user(user_id:int,u:User=Depends(current_user),db:Session=Depends(get_db)):
     db.query(UserBlock).filter_by(blocker_id=u.id,blocked_id=user_id).delete();db.commit();return {"ok":True}
+
+def video_pack(v,db,u=None):
+    owner=db.get(User,v.user_id)
+    likes=db.query(ShortVideoLike).filter_by(video_id=v.id).count()
+    comments=db.query(ShortVideoComment).filter_by(video_id=v.id).count()
+    liked=bool(u and db.query(ShortVideoLike).filter_by(video_id=v.id,user_id=u.id).first())
+    return {"id":v.id,"creator_id":v.user_id,"creator_name":owner.name if owner else "Mobi creator",
+            "creator_role":owner.role if owner else "creator","caption":v.caption,"video_url":f"/api/superapp/videos/{v.id}/file",
+            "likes":likes,"comments":comments,"views":v.views,"liked":liked,"created_at":v.created_at}
+@router.get("/api/superapp/videos")
+def video_feed(u:User=Depends(current_user),db:Session=Depends(get_db),offset:int=0):
+    blocked=[x.blocked_id for x in db.query(UserBlock).filter_by(blocker_id=u.id).all()]
+    blocked_by=[x.blocker_id for x in db.query(UserBlock).filter_by(blocked_id=u.id).all()]
+    hidden=set(blocked+blocked_by+[u.id*0])
+    rows=db.query(ShortVideo).filter(ShortVideo.status=="published",~ShortVideo.user_id.in_(hidden)).order_by(ShortVideo.id.desc()).offset(max(0,offset)).limit(30).all()
+    return [video_pack(v,db,u) for v in rows]
+@router.post("/api/superapp/videos")
+async def upload_short_video(file:UploadFile=File(...),caption:str=Form(""),u:User=Depends(current_user),db:Session=Depends(get_db)):
+    if u.status!="active": raise HTTPException(403,"Account is not active")
+    if len(caption)>2200: raise HTTPException(400,"Caption must be 2,200 characters or fewer")
+    ctype=(file.content_type or "").lower()
+    if ctype not in ALLOWED_VIDEO_TYPES: raise HTTPException(400,"Upload an MP4, WebM or MOV video")
+    stored=uuid.uuid4().hex+ALLOWED_VIDEO_TYPES[ctype]
+    path=os.path.join(VIDEO_DIR,stored);size=0
+    try:
+        with open(path,"wb") as out:
+            while True:
+                chunk=await file.read(1024*1024)
+                if not chunk: break
+                size+=len(chunk)
+                if size>MAX_VIDEO_BYTES: raise HTTPException(413,"Video is larger than 50 MB")
+                out.write(chunk)
+        if size==0: raise HTTPException(400,"The selected video is empty")
+        v=ShortVideo(user_id=u.id,caption=caption.strip(),stored_name=stored,original_name=(file.filename or "video")[:255])
+        db.add(v);db.commit();db.refresh(v)
+        return video_pack(v,db,u)
+    except Exception:
+        if os.path.exists(path): os.remove(path)
+        raise
+    finally: await file.close()
+@router.get("/api/superapp/videos/{video_id}/file")
+def stream_short_video(video_id:int,db:Session=Depends(get_db)):
+    from fastapi.responses import FileResponse
+    v=db.get(ShortVideo,video_id)
+    if not v or v.status!="published": raise HTTPException(404,"Video not found")
+    path=os.path.join(VIDEO_DIR,v.stored_name)
+    if not os.path.isfile(path): raise HTTPException(404,"Video file unavailable")
+    ext=os.path.splitext(v.stored_name)[1].lower()
+    media={".mp4":"video/mp4",".webm":"video/webm",".mov":"video/quicktime"}.get(ext,"application/octet-stream")
+    return FileResponse(path,media_type=media,filename="make-your-day"+ext)
+@router.post("/api/superapp/videos/{video_id}/like")
+def like_short_video(video_id:int,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    v=db.get(ShortVideo,video_id)
+    if not v or v.status!="published": raise HTTPException(404,"Video not found")
+    row=db.query(ShortVideoLike).filter_by(video_id=video_id,user_id=u.id).first()
+    if row: db.delete(row);liked=False
+    else: db.add(ShortVideoLike(video_id=video_id,user_id=u.id));liked=True
+    db.commit()
+    return {"liked":liked,"likes":db.query(ShortVideoLike).filter_by(video_id=video_id).count()}
+class ShortCommentIn(BaseModel):
+    body:str=Field(min_length=1,max_length=1000)
+@router.get("/api/superapp/videos/{video_id}/comments")
+def short_video_comments(video_id:int,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    if not db.get(ShortVideo,video_id): raise HTTPException(404,"Video not found")
+    rows=db.query(ShortVideoComment).filter_by(video_id=video_id).order_by(ShortVideoComment.id.asc()).limit(100).all()
+    return [{"id":x.id,"user_id":x.user_id,"name":(db.get(User,x.user_id).name if db.get(User,x.user_id) else "Member"),"body":x.body,"created_at":x.created_at} for x in rows]
+@router.post("/api/superapp/videos/{video_id}/comments")
+def add_short_video_comment(video_id:int,b:ShortCommentIn,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    v=db.get(ShortVideo,video_id)
+    if not v or v.status!="published": raise HTTPException(404,"Video not found")
+    x=ShortVideoComment(video_id=video_id,user_id=u.id,body=b.body.strip());db.add(x);db.commit();db.refresh(x)
+    return {"id":x.id,"user_id":u.id,"name":u.name,"body":x.body,"created_at":x.created_at}
+@router.post("/api/superapp/videos/{video_id}/report")
+def report_short_video(video_id:int,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    v=db.get(ShortVideo,video_id)
+    if not v or v.user_id==u.id: raise HTTPException(400,"Invalid video")
+    r=PlatformReport(reporter_id=u.id,target_user_id=v.user_id,category="video_content",details=f"Report about Make Your Day video #{video_id}")
+    db.add(r);db.commit();return {"ok":True,"message":"Report sent to the safety team"}
