@@ -332,6 +332,10 @@ def events(eid: int, u: User = Depends(require("finance", "support")), db: Sessi
 # ---- Social discovery, organizations, messaging and marketplace
 from datetime import timedelta
 
+@router.post("/api/social/presence")
+def social_presence(data:dict,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    u.presence_at=datetime.utcnow(); db.commit(); return {"ok":True}
+
 @router.get("/api/social/directory")
 def social_directory(u: User=Depends(current_user), db: Session=Depends(get_db)):
     people=[]
@@ -347,7 +351,7 @@ def social_directory(u: User=Depends(current_user), db: Session=Depends(get_db))
             op=db.query(OrganizationProfile).filter_by(user_id=x.id).first()
             label=op.business_name if op else x.name
             if op and op.verification_status=="approved": profile_photo=f"/api/social/org-photo/{op.id}"
-        people.append({"id":x.id,"name":x.name,"role":x.role,"label":label,"photo":profile_photo})
+        people.append({"id":x.id,"name":x.name,"role":x.role,"label":label,"photo":profile_photo,"online":bool(x.presence_at and (datetime.utcnow()-x.presence_at).total_seconds()<120)})
     return people
 
 
@@ -366,7 +370,7 @@ def social_profile(user_id:int,u:User=Depends(current_user),db:Session=Depends(g
         if op: label=op.business_name or target.name; details={"business_name":op.business_name,"description":op.description,"address":op.address,"website":op.website,"verification_status":op.verification_status}
     else: details={"name":target.name}
     posts=db.query(MarketplacePost).filter_by(user_id=target.id,active=True).order_by(MarketplacePost.id.desc()).limit(100).all()
-    return {"id":target.id,"name":target.name,"role":target.role,"label":label,"photo":photo,"details":details,"posts":[row(x) for x in posts]}
+    return {"id":target.id,"name":target.name,"role":target.role,"label":label,"photo":photo,"online":bool(target.presence_at and (datetime.utcnow()-target.presence_at).total_seconds()<120),"details":details,"posts":[row(x) for x in posts]}
 \n@router.post("/api/social/messages")
 def send_message(data:dict,u:User=Depends(current_user),db:Session=Depends(get_db)):
     recipient_id=int(data.get("recipient_id",0)); body=str(data.get("body","")).strip()
