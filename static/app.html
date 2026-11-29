@@ -139,7 +139,8 @@ async function paySTK(id){
 async function provider(){
  let [d,sv]=await Promise.all([api('provider/me'),api('services')]);
  if(!d)return;
- const p=d.profile, docs=d.docs||[], offers=d.offers||[], status=p.verification_status;\n const registered=(p.service_ids||'').split(',').filter(Boolean); const chosenService=registered.find(id=>sv.some(x=>String(x.id)===id))||(sv[0]?String(sv[0].id):'');
+ const p=d.profile, docs=d.docs||[], offers=d.offers||[], status=p.verification_status;
+ const registered=(p.service_ids||'').split(',').filter(Boolean); const chosenService=registered.find(id=>sv.some(x=>String(x.id)===id))||(sv[0]?String(sv[0].id):'');
  const hasId=docs.some(x=>['National ID','Passport'].includes(x.doc_type));
  const docsList=docs.map(x=>'<li>'+h(x.doc_type)+' – '+h(x.filename)+'</li>').join('')||'<li>No documents uploaded yet</li>';
  if(status==='approved'){
