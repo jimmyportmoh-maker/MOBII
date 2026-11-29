@@ -29,6 +29,21 @@ async function loadAll(){const me=await api('me');myId=me?.id??-1;await Promise.
 async function loadStories(){let a=await api('social/stories');if(a)$('stories').innerHTML=a.map(x=>'<div class="story"><b>'+esc(x.name)+'</b><p>'+esc(x.text)+'</p><small>'+new Date(x.created_at).toLocaleString()+'</small></div>').join('')||'<span class="muted">No stories yet.</span>'}
 async function publishStory(){let text=$('storyText').value.trim();if(!text)return alert('Write a story first');let a=await api('social/stories','POST',{text});if(a){$('storyText').value='';loadStories()}}
 async function loadPosts(){let a=await api('social/posts');if(a)$('posts').innerHTML=a.map(x=>'<article class="post"><b>'+esc(x.owner_name)+'</b><h3>'+esc(x.title)+'</h3><p>'+esc(x.description)+'</p><small>'+new Date(x.created_at).toLocaleString()+'</small></article>').join('')||'<p class="muted">No posts yet. Be the first to share.</p>'}
+
+async function loadPhotoPosts(){
+ const a=await api('social/photo-posts');if(!a)return;$('photoPosts').innerHTML='';
+ if(!a.length){$('photoPosts').textContent='No photo posts yet.';return}
+ for(const p of a){
+  const el=document.createElement('article');el.className='post';
+  el.innerHTML='<b>'+esc(p.owner_name)+'</b><p>'+esc(p.caption)+'</p><img class="feedphoto" alt="Shared photo"><div class="actions"><button class="secondary" data-like>♥ Like ('+p.likes+')</button><button class="secondary" data-comments>Comments ('+p.comments+')</button></div><div data-comment-list></div><input data-comment-input placeholder="Write a comment"><button data-comment-send>Comment</button><small>'+new Date(p.created_at).toLocaleString()+'</small>';
+  const rr=await fetch(p.photo_url,{headers:{Authorization:'Bearer '+token}});if(rr.ok)el.querySelector('img').src=URL.createObjectURL(await rr.blob());
+  el.querySelector('[data-like]').onclick=async()=>{const x=await api('social/photo-posts/'+p.id+'/like','POST',{});if(x)el.querySelector('[data-like]').textContent=(x.liked?'♥ Liked (':'♥ Like (')+x.likes+')'};
+  el.querySelector('[data-comments]').onclick=()=>loadPhotoComments(p.id,el);
+  el.querySelector('[data-comment-send]').onclick=async()=>{const body=el.querySelector('[data-comment-input]').value.trim();if(!body)return;const x=await api('social/photo-posts/'+p.id+'/comments','POST',{body});if(x){el.querySelector('[data-comment-input]').value='';loadPhotoComments(p.id,el)}};
+  $('photoPosts').appendChild(el);
+ }
+}
+async function loadPhotoComments(id,el){const a=await api('social/photo-posts/'+id+'/comments');if(a)el.querySelector('[data-comment-list]').innerHTML=a.map(x=>'<p><b>'+esc(x.name)+'</b>: '+esc(x.body)+'</p>').join('')||'<small>No comments yet.</small>'}
 async function publishPost(){let title=$('postTitle').value.trim(),description=$('postBody').value.trim();let a=await api('social/posts','POST',{title,description});if(a){$('postTitle').value='';$('postBody').value='';loadPosts()}}
 async function loadPeople(){let a=await api('social/directory');if(a){people=a;renderPeople()}}
 function renderPeople(){let q=($('findPeople')?.value||'').toLowerCase();let list=people.filter(x=>(x.name+' '+x.label+' '+x.role).toLowerCase().includes(q));$('people').innerHTML=list.map(x=>'<div class="person"><div><b>'+esc(x.label||x.name)+'</b><br><small>'+esc(x.role)+' · '+(x.online?'Online':'Offline')+'</small></div><div><button onclick="startChat('+x.id+',\''+esc(x.name).replace(/'/g,'&#39;')+'\')">Message</button> <button class="secondary" onclick="follow('+x.id+')">Follow</button></div></div>').join('')||'<p class="muted">No matching members.</p>'}
