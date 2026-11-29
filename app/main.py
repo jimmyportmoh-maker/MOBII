@@ -29,6 +29,7 @@ app.include_router(superapp_router)
 R = {
  "users": (User, ["support"], ["status", "role", "name", "phone", "country"], False),
  "providers": (ProviderProfile, ["verification"], ["verification_status", "verification_note", "service_area"], False),
+ "organizations": (OrganizationProfile, ["verification"], ["verification_status"], False),
  "documents": (VerificationDoc, ["verification"], ["expires_on"], False),
  "categories": (Category, ["catalogue"], ["name", "active", "parent_id"], True),
  "services": (Service, ["catalogue"], ["name","description","provider_type","booking_method","location_type","price_type","price",
@@ -169,3 +170,72 @@ def entertainment_page(): return FileResponse(os.path.join(STATIC, "entertainmen
 @app.get("/global")
 def global_page(): return FileResponse(os.path.join(STATIC, "global.html"))
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "..", "static")), name="static")
+
+
+@app.post("/api/admin/accounts/{user_id}/status")
+def admin_account_status(user_id: int, body: dict, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    if u.role not in ("super", "support", "operations", "verification"):
+        raise HTTPException(403, "Insufficient permissions")
+    target = db.get(User, user_id)
+    if not target: raise HTTPException(404, "Account not found")
+    if target.role == "super" or target.id == u.id:
+        raise HTTPException(403, "You cannot block or suspend this administrator account")
+    status = str(body.get("status", ""))
+    if status not in ("active", "blocked", "suspended"):
+        raise HTTPException(400, "Status must be active, blocked or suspended")
+    target.status = status
+    if target.role == "provider":
+        profile = db.query(ProviderProfile).filter_by(user_id=target.id).first()
+        if profile and status != "active": profile.verification_status = "suspended" if status == "suspended" else "blocked"
+        elif profile and status == "active" and profile.verification_status in ("suspended", "blocked"):
+            profile.verification_status = "under_review"
+    if target.role == "organization":
+        profile = db.query(OrganizationProfile).filter_by(user_id=target.id).first()
+        if profile and status != "active": profile.verification_status = "suspended" if status == "suspended" else "blocked"
+        elif profile and status == "active" and profile.verification_status in ("suspended", "blocked"):
+            profile.verification_status = "under_review"
+    audit(db, u, "account_status", "users", target.id, status)
+    db.commit()
+    return {"ok": True, "user_id": target.id, "status": target.status}
+
+@app.post("/api/admin/verification/check/{kind}/{profile_id}")
+def check_verification_completeness(kind: str, profile_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    if u.role not in ("super", "verification", "operations"):
+        raise HTTPException(403, "Verification staff only")
+    if kind == "provider":
+        profile = db.get(ProviderProfile, profile_id)
+        if not profile: raise HTTPException(404, "Provider not found")
+        docs = db.query(VerificationDoc).filter_by(provider_id=profile.id).all()
+        types = {d.doc_type for d in docs}
+        missing = []
+        if not types.intersection({"National ID", "Passport"}): missing.append("National ID or Passport")
+        if not (profile.business_name or "").strip(): missing.append("Business name")
+        if not (profile.address or "").strip(): missing.append("Business address")
+        if not (profile.service_area or "").strip(): missing.append("Service area")
+        if not (profile.payout_info or "").strip(): missing.append("Payout details")
+        if not profile.profile_photo_path: missing.append("Profile photo")
+        if missing:
+            profile.verification_status = "more_info"
+            profile.verification_note = "Missing: " + ", ".join(missing)
+        else:
+            profile.verification_status = "under_review"
+            profile.verification_note = "Automated completeness check passed. Identity and document authenticity still require trusted verification."
+        user_id = profile.user_id
+    elif kind == "organization":
+        profile = db.get(OrganizationProfile, profile_id)
+        if not profile: raise HTTPException(404, "Organisation not found")
+        missing = []
+        if not (profile.business_name or "").strip(): missing.append("Organisation name")
+        if not (profile.description or "").strip(): missing.append("Description")
+        if not (profile.address or "").strip(): missing.append("Address")
+        if not profile.evidence_photo: missing.append("Organisation evidence photo")
+        if missing:
+            profile.verification_status = "more_info"
+        else:
+            profile.verification_status = "under_review"
+        user_id = profile.user_id
+    else:
+        raise HTTPException(400, "Unknown profile type")
+    audit(db, u, "verification_completeness_check", kind, profile_id, "Missing: " + ", ".join(missing))
+    db.commit()
+    return {"ok": True, "status": profile.verification_status, "missing": missing, "message": "Completeness checked. This does not authenticate identity or legal registration."}
