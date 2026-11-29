@@ -12,7 +12,7 @@ input,select{padding:10px;border-radius:9px;border:1px solid #536582;background:
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.gamecard{background:#151e34;border:1px solid #34435f;border-radius:14px;padding:15px;text-align:left;color:var(--ink);min-height:100px}.gamecard:hover{border-color:#38bdf8;transform:translateY(-1px)}.gamecard b{display:block;font-size:16px;margin:5px 0}.pill{display:inline-block;border-radius:20px;padding:4px 9px;background:#173b38;color:#86efac;font-size:12px}
 .hide{display:none!important}iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#050914}#stage{min-height:180px}.playbtn{min-width:48px;min-height:44px;margin:4px}.big{font-size:30px}.tiles{display:grid;grid-template-columns:repeat(4,minmax(55px,1fr));gap:7px;max-width:340px}.tile{height:62px;font-size:22px;background:#263653}.gameboard{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:300px}.gameboard button{height:75px;font-size:28px;background:#263653}canvas{display:block;max-width:100%;background:#07101d;border:1px solid #536582;border-radius:12px;touch-action:none}
 .movie{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.movieitem{background:#151e34;padding:12px;border:1px solid #34435f;border-radius:12px;overflow:hidden}.movieitem img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:9px;background:#263653}.movieitem h3{margin:10px 0 5px}.movieitem button{margin-top:8px;width:100%}
-#watchBox{position:fixed;inset:0;z-index:9999;background:#02040b;padding:10px;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center}#watchBox.hide{display:none!important}#watchBox iframe{width:min(100%,520px);height:78vh;aspect-ratio:9/16}.feedgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.feedcard{background:#151e34;border:1px solid #34435f;border-radius:14px;padding:12px}.feedcard img{width:100%;max-height:360px;object-fit:contain}.feedcard audio{width:100%}#memeViewer{position:fixed;inset:0;z-index:10000;background:#05070d;display:flex;flex-direction:column}#memeViewer.hide{display:none!important}.memeTop{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#080d18}.memeStream{height:calc(100dvh - 54px);overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain}.memeSlide{height:calc(100dvh - 54px);min-height:420px;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;padding:12px;background:linear-gradient(160deg,#111827,#030712)}.memeSlide img,.memeSlide video{width:100%;height:100%;max-height:calc(100dvh - 140px);object-fit:contain;border-radius:12px}.memeCaption{width:min(100%,650px);padding:12px;color:#fff}.memeCaption h3{margin:4px 0 8px}.memeHint{font-size:12px;color:#a9b8d2}</style></head><body>
+#watchBox{position:fixed;inset:0;z-index:9999;background:#02040b;padding:10px;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center}#watchBox.hide{display:none!important}#watchBox iframe{width:min(100%,520px);height:78vh;aspect-ratio:9/16}.feedgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.feedcard{background:#151e34;border:1px solid #34435f;border-radius:14px;padding:12px}.feedcard img{width:100%;max-height:360px;object-fit:contain}.feedcard audio{width:100%}#memeViewer{position:fixed;inset:0;z-index:10000;background:#05070d;display:flex;flex-direction:column}#memeViewer.hide{display:none!important}.memeTop{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#080d18}.memeStream{height:calc(100dvh - 54px);overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain}.memeSlide{height:calc(100dvh - 54px);min-height:420px;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;padding:12px;background:linear-gradient(160deg,#111827,#030712)}.memeSlide img,.memeSlide video{width:100%;height:100%;max-height:calc(100dvh - 140px);object-fit:contain;border-radius:12px}.memeCaption{width:min(100%,650px);padding:12px;color:#fff}.memeCaption h3{margin:4px 0 8px}.memeHint{font-size:12px;color:#a9b8d2}.memeArt{min-height:280px;aspect-ratio:4/5;width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;border-radius:12px;color:white;font-weight:900;font-size:clamp(23px,5vw,42px);line-height:1.12;text-shadow:0 3px 12px #0008}.memeArt small{font-size:14px;letter-spacing:2px;margin-bottom:18px}.memeArt span{display:block;margin-top:18px;font-size:15px;font-weight:600}</style></head><body>
 <header><b>🎬 MOBI HUB · PLAY & WATCH</b><nav class="row"><a href="/app">Back to Mobi Hub</a><a href="/global">Global home</a></nav></header>
 <main class="wrap">
 <section class="hero"><span class="pill">WATCH & PLAY</span><h1>Movies and entertainment</h1><p class="muted">Browse popular films available to watch here, or search the catalogue. Choose Games whenever you want to play.</p></section>
@@ -126,7 +126,7 @@ function openMemeFeed(){
  const stream=document.getElementById('memeStream');stream.innerHTML='';
  cards.forEach((card,i)=>{
   const slide=document.createElement('section');slide.className='memeSlide';
-  const media=card.querySelector('video, img');
+  const media=card.querySelector('video, img, .memeArt');
   if(media){const clone=media.cloneNode(true);clone.removeAttribute('controls');clone.setAttribute('playsinline','');clone.style='width:100%;height:100%;max-height:calc(100dvh - 140px);object-fit:contain;border-radius:12px';if(clone.tagName==='VIDEO'){clone.controls=true;clone.muted=true;clone.loop=true;clone.preload='metadata';}slide.append(clone);}
   const cap=document.createElement('div');cap.className='memeCaption';
   const h=document.createElement('h3');h.textContent=card.querySelector('h3')?.textContent||'Kenyan meme';
@@ -137,8 +137,35 @@ function openMemeFeed(){
  document.getElementById('memeViewer').classList.remove('hide');document.body.style.overflow='hidden';
 }
 function closeMemeFeed(){document.querySelectorAll('#memeStream video').forEach(v=>v.pause());document.getElementById('memeViewer').classList.add('hide');document.body.style.overflow='';}
+const builtInMemes=[
+ ['😂','WHEN THE LECTURER SAYS “IT IS A SIMPLE ASSIGNMENT”','AND THE PDF HAS 47 PAGES','linear-gradient(145deg,#7c2d12,#ea580c)'],
+ ['🇰🇪','KENYAN PARENTS: “TUMIA AKILI”','ME: WHICH ONE? I HAVE 2% BATTERY LEFT','linear-gradient(145deg,#064e3b,#10b981)'],
+ ['📶','YOU BUY 1GB DATA','THEN YOUR PHONE STARTS UPDATING EVERYTHING','linear-gradient(145deg,#1e3a8a,#38bdf8)'],
+ ['🚌','MATATU CONDUCTOR: “KUNA SPACE”','THE SPACE: HALF A SHOE AND HOPE','linear-gradient(145deg,#581c87,#c026d3)'],
+ ['🍟','“NITAKULA KIDOGO TU”','5 MINUTES LATER: WHO FINISHED MY CHIPS?','linear-gradient(145deg,#713f12,#eab308)'],
+ ['📚','EXAM TIMETABLE DROPS','SUDDENLY EVERYONE REMEMBERS HOW TO PRAY','linear-gradient(145deg,#7f1d1d,#f43f5e)'],
+ ['💸','MPESA MESSAGE: YOU HAVE RECEIVED KSH 50','MY BRAIN: FINANCIAL FREEDOM!','linear-gradient(145deg,#14532d,#4ade80)'],
+ ['⏰','ALARM: WAKE UP AT 6','ME AT 6:01: LET US NEGOTIATE','linear-gradient(145deg,#312e81,#818cf8)'],
+ ['🍵','VISITING RELATIVES: “UMEKUA MKUBWA!”','ME: EVEN THE BILLS HAVE GROWN','linear-gradient(145deg,#164e63,#06b6d4)'],
+ ['🎧','YOU SAY “ONE LAST SONG”','PLAYLIST: 3 HOURS LATER','linear-gradient(145deg,#831843,#ec4899)']
+];
+function renderBuiltInMemes(){
+ const out=document.getElementById('memeResults');out.innerHTML='';
+ builtInMemes.forEach(([emoji,line1,line2,bg],i)=>{
+  const e=document.createElement('article');e.className='feedcard';
+  const art=document.createElement('div');art.className='memeArt';art.style.background=bg;
+  const top=document.createElement('small');top.textContent='MOBI HUB · KENYA MEMES';
+  const main=document.createElement('div');main.textContent=line1;
+  const punch=document.createElement('span');punch.textContent=line2;
+  const number=document.createElement('small');number.textContent=emoji+'  ORIGINAL MEME '+(i+1);
+  art.append(top,main,punch,number);e.append(art);
+  const h=document.createElement('h3');h.textContent=line1;
+  const meta=document.createElement('p');meta.className='small';meta.textContent='Original Mobi Hub meme';
+  e.append(h,meta);out.append(e);
+ });
+}
 function loadMemes(){
- const status=document.getElementById('memeStatus'),out=document.getElementById('memeResults');status.textContent='Refreshing newest community memes…';out.innerHTML='';
+ const status=document.getElementById('memeStatus'),out=document.getElementById('memeResults');status.textContent='Showing original Mobi Hub memes and checking for new community posts…';renderBuiltInMemes();
  Promise.all(['Kenya','Nairobi'].map(sub=>fetch('https://www.reddit.com/r/'+sub+'/search.json?q=meme%20OR%20memes&restrict_sr=1&sort=new&limit=25').then(r=>{if(!r.ok)throw Error('Feed unavailable');return r.json()})))
  .then(results=>{
   let posts=[];results.forEach(d=>(d.data?.children||[]).forEach(p=>posts.push(p.data)));
@@ -152,8 +179,8 @@ function loadMemes(){
    const meta=document.createElement('p');meta.className='small';meta.textContent='r/'+p.subreddit+' · '+(p.ups||0)+' votes';e.append(meta);
    const a=document.createElement('a');a.href='https://www.reddit.com'+p.permalink;a.target='_blank';a.rel='noopener';a.textContent='View community post';e.append(a);out.append(e);
   });
-  status.textContent=posts.length?'Showing '+posts.length+' newest public posts. Tap Refresh memes for new posts.':'No recent meme posts found. Refresh later.';
- }).catch(()=>status.textContent='The public meme feed could not load in this browser. Try again later.');
+  status.textContent=posts.length?'Original memes plus '+posts.length+' newest public community posts.':'Showing original Mobi Hub memes. Community posts were not available.';
+ }).catch(()=>status.textContent='Showing original Mobi Hub memes. Community feed is temporarily unavailable.');
 }
 async function loadSongs(){
  const status=document.getElementById('songStatus'),out=document.getElementById('songResults');status.textContent='Refreshing global chart…';out.innerHTML='';
