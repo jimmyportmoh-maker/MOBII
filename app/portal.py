@@ -350,7 +350,24 @@ def social_directory(u: User=Depends(current_user), db: Session=Depends(get_db))
         people.append({"id":x.id,"name":x.name,"role":x.role,"label":label,"photo":profile_photo})
     return people
 
-@router.post("/api/social/messages")
+
+@router.get("/api/social/profile/{user_id}")
+def social_profile(user_id:int,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    target=db.get(User,user_id)
+    if not target or target.status!="active": raise HTTPException(404,"Profile unavailable")
+    label=target.name; photo=""; details={}
+    if target.role=="provider":
+        pr=db.query(ProviderProfile).filter_by(user_id=target.id).first()
+        if pr:
+            label=pr.business_name or target.name; details={"business_name":pr.business_name,"service_area":pr.service_area,"address":pr.address,"verification_status":pr.verification_status}
+            if pr.verification_status=="approved" and pr.profile_photo_path: photo=f"/api/provider-photos/{pr.id}"
+    elif target.role=="organization":
+        op=db.query(OrganizationProfile).filter_by(user_id=target.id).first()
+        if op: label=op.business_name or target.name; details={"business_name":op.business_name,"description":op.description,"address":op.address,"website":op.website,"verification_status":op.verification_status}
+    else: details={"name":target.name}
+    posts=db.query(MarketplacePost).filter_by(user_id=target.id,active=True).order_by(MarketplacePost.id.desc()).limit(100).all()
+    return {"id":target.id,"name":target.name,"role":target.role,"label":label,"photo":photo,"details":details,"posts":[row(x) for x in posts]}
+\n@router.post("/api/social/messages")
 def send_message(data:dict,u:User=Depends(current_user),db:Session=Depends(get_db)):
     recipient_id=int(data.get("recipient_id",0)); body=str(data.get("body","")).strip()
     recipient=db.get(User,recipient_id)
