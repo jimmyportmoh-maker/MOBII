@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mobi Hub Entertainment</title>
+<style>
+:root{--bg:#0b1020;--panel:#151e34;--panel2:#1c2944;--ink:#eef4ff;--mut:#a9b8d2;--pink:#ec4899;--blue:#38bdf8;--green:#34d399}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#1d3156 0,#0b1020 48%);color:var(--ink);font:15px system-ui,Arial,sans-serif}
+header{padding:18px clamp(16px,4vw,42px);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #34425e;background:#0b1020cc}
+a,button{cursor:pointer}a{color:#7dd3fc}button{border:0;border-radius:10px;padding:10px 14px;background:linear-gradient(100deg,#2563eb,#9333ea);color:white;font-weight:700}
+.wrap{max-width:1100px;margin:auto;padding:22px 16px}.hero{padding:26px;border:1px solid #405477;border-radius:20px;background:linear-gradient(120deg,#192c4d,#292044)}
+.hero h1{font-size:clamp(28px,5vw,44px);margin:4px 0 8px}.muted{color:var(--mut)}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tabs button{background:#263653}.tabs button.active{background:linear-gradient(100deg,#db2777,#7c3aed)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}.card{background:var(--panel);border:1px solid #34435f;border-radius:16px;padding:16px;margin:12px 0}.card h3{margin:4px 0 8px}.pill{display:inline-block;border-radius:20px;padding:4px 9px;background:#173b38;color:#86efac;font-size:12px}
+.gameboard{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:300px}.cell{height:86px;font-size:30px;background:#263653;border:1px solid #536582}.cell:disabled{opacity:1}
+canvas{width:100%;max-width:420px;background:#07101d;border:1px solid #536582;border-radius:12px;display:block}
+input{padding:10px;border-radius:9px;border:1px solid #536582;background:#0b1629;color:white;max-width:100%}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#050914}
+.small{font-size:13px;color:var(--mut)}.hide{display:none}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style></head><body>
+<header><b>🎬 MOBI HUB · ENTERTAINMENT</b><nav class="row"><a href="/app">Back to Mobi Hub</a><a href="/global">Global home</a></nav></header>
+<main class="wrap">
+<section class="hero"><span class="pill">PLAY · WATCH · EXPLORE</span><h1>Your entertainment space</h1><p class="muted">Play mini-games instantly, explore free-to-watch classic films, and find live streams. Games on this page run in your browser.</p></section>
+<div class="tabs"><button class="active" onclick="tab('games',this)">🎮 Games</button><button onclick="tab('movies',this)">🍿 Movies</button><button onclick="tab('live',this)">🔴 Live now</button></div>
+<section id="games">
+<h2>Play now</h2><div class="grid">
+<article class="card"><h3>⭕ Tic-tac-toe</h3><p class="small">Play against a friend on this device.</p><div id="ttt" class="gameboard"></div><p id="tttmsg" aria-live="polite">X starts</p><button onclick="resetTTT()">New game</button></article>
+<article class="card"><h3>🧠 Memory match</h3><p class="small">Find all matching pairs.</p><div id="memory" class="gameboard"></div><p id="memmsg" aria-live="polite">Moves: 0</p><button onclick="resetMemory()">Restart</button></article>
+<article class="card"><h3>🐍 Snake</h3><p class="small">Use arrow keys or the buttons to move. Eat the dots and avoid the edges.</p><canvas id="snake" width="360" height="360"></canvas><p id="snakemsg">Press Start to play.</p><div class="row"><button onclick="startSnake()">Start / Restart</button><button onclick="turn('up')">↑</button><button onclick="turn('left')">←</button><button onclick="turn('down')">↓</button><button onclick="turn('right')">→</button></div></article>
+</div></section>
+<section id="movies" class="hide"><h2>Free classic films</h2><p class="muted">These are public-domain classics hosted by the Internet Archive. Availability and playback depend on the host.</p>
+<div class="grid"><article class="card"><h3>The General (1926)</h3><p class="small">Silent-era comedy and adventure.</p><iframe loading="lazy" src="https://archive.org/embed/TheGeneral" title="The General public-domain film"></iframe><p><a href="https://archive.org/details/TheGeneral" target="_blank" rel="noopener">Open film on Internet Archive</a></p></article>
+<article class="card"><h3>Big Buck Bunny</h3><p class="small">Open movie created by the Blender animation community.</p><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ" title="Big Buck Bunny open movie" allowfullscreen></iframe><p><a href="https://peach.blender.org/" target="_blank" rel="noopener">Film information</a></p></article></div>
+</section>
+<section id="live" class="hide"><h2>Live entertainment</h2><p class="muted">Open live broadcasts hosted by their original platforms. These are external live streams, not Mobi Hub-hosted broadcasts.</p>
+<div class="grid"><article class="card"><h3>🔴 YouTube Live</h3><p>Explore live music, gaming, sports and creator broadcasts.</p><a href="https://www.youtube.com/live" target="_blank" rel="noopener">Browse live broadcasts ↗</a></article>
+<article class="card"><h3>🌍 NASA Live</h3><p>Watch official space and science broadcasts when available.</p><a href="https://www.nasa.gov/nasatv/" target="_blank" rel="noopener">Watch NASA TV ↗</a></article>
+<article class="card"><h3>🐾 Explore live nature cams</h3><p>Discover wildlife and nature livestreams.</p><a href="https://www explore.org/livecams" target="_blank" rel="noopener">Explore live cams ↗</a></article></div>
+<div class="card"><h3>Want to join a live creator?</h3><p class="small">Choose a broadcast on its platform and use that platform's own chat or participation controls. Mobi Hub does not host or moderate those streams.</p></div>
+</section>
+<p class="small">Entertainment is an optional Mobi Hub feature. Respect copyright and platform community rules. No paid subscriptions or payments are required for the mini-games.</p>
+</main>
+<script>
+function tab(id,btn){['games','movies','live'].forEach(x=>document.getElementById(x).classList.toggle('hide',x!==id));document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));btn.classList.add('active')}
+let cells=Array(9).fill(''),turnNow='X',finished=false;
+function drawTTT(){const el=document.getElementById('ttt');el.innerHTML='';cells.forEach((v,i)=>{let b=document.createElement('button');b.className='cell';b.textContent=v;b.disabled=!!v||finished;b.onclick=()=>moveTTT(i);el.appendChild(b)})}
+function moveTTT(i){if(cells[i]||finished)return;cells[i]=turnNow;let wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];let w=wins.find(a=>a.every(n=>cells[n]===turnNow));if(w){finished=true;document.getElementById('tttmsg').textContent=turnNow+' wins!'}else if(cells.every(Boolean)){finished=true;document.getElementById('tttmsg').textContent='It is a draw!'}else{turnNow=turnNow==='X'?'O':'X';document.getElementById('tttmsg').textContent=turnNow+' turn'}drawTTT()}
+function resetTTT(){cells=Array(9).fill('');turnNow='X';finished=false;document.getElementById('tttmsg').textContent='X starts';drawTTT()}resetTTT();
+let deck=[],picked=[],moves=0,matched=0;
+function resetMemory(){deck=['🍉','🍉','🚀','🚀','🎧','🎧','⚽','⚽','🌟','🌟','🐼','🐼'].sort(()=>Math.random()-.5);picked=[];moves=0;matched=0;drawMemory()}
+function drawMemory(){let el=document.getElementById('memory');el.innerHTML='';deck.forEach((v,i)=>{let b=document.createElement('button');b.className='cell';b.textContent=(picked.includes(i)||v===null)?(v||'✓'):'?';b.disabled=v===null||picked.includes(i)||picked.length===2;b.onclick=()=>flip(i);el.appendChild(b)});document.getElementById('memmsg').textContent='Moves: '+moves+' · Pairs: '+matched+'/6'}
+function flip(i){picked.push(i);if(picked.length===2){moves++;if(deck[picked[0]]===deck[picked[1]]){deck[picked[0]]=deck[picked[1]]=null;matched++;picked=[];drawMemory()}else{drawMemory();setTimeout(()=>{picked=[];drawMemory()},750)}}else drawMemory()}resetMemory();
+const canvas=document.getElementById('snake'),ctx=canvas.getContext('2d');let snake=[],dir={x:1,y:0},food={x:8,y:8},timer=null,score=0;
+function paint(){ctx.fillStyle='#07101d';ctx.fillRect(0,0,360,360);ctx.fillStyle='#fb7185';ctx.fillRect(food.x*18,food.y*18,16,16);ctx.fillStyle='#34d399';snake.forEach(p=>ctx.fillRect(p.x*18,p.y*18,16,16))}
+function startSnake(){clearInterval(timer);snake=[{x:8,y:10},{x:7,y:10},{x:6,y:10}];dir={x:1,y:0};score=0;food={x:14,y:10};document.getElementById('snakemsg').textContent='Score: 0';paint();timer=setInterval(()=>{let head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};if(head.x<0||head.y<0||head.x>=20||head.y>=20||snake.some(p=>p.x===head.x&&p.y===head.y)){clearInterval(timer);document.getElementById('snakemsg').textContent='Game over · Score: '+score;return}snake.unshift(head);if(head.x===food.x&&head.y===food.y){score++;food={x:Math.floor(Math.random()*20),y:Math.floor(Math.random()*20)}}else snake.pop();document.getElementById('snakemsg').textContent='Score: '+score;paint()},130)}
+function turn(d){let v={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}}[d];if(v&&!(v.x===-dir.x&&v.y===-dir.y))dir=v}
+document.addEventListener('keydown',e=>{let k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];if(k){e.preventDefault();turn(k)}});
+paint();
+</script></body></html>
