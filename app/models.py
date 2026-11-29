@@ -80,3 +80,31 @@ class ProviderServiceOffer(Base):
     created_at=now()
 
 
+
+
+class OrganizationProfile(Base):
+    __tablename__="organizations"; id=pk()
+    user_id=Column(Integer,ForeignKey("users.id"),unique=True); business_name=Column(String(250))
+    description=Column(Text,default=""); address=Column(String(400),default=""); website=Column(String(300),default="")
+    evidence_photo=Column(String(400),default=""); evidence_filename=Column(String(300),default="")
+    verification_status=Column(String(30),default="under_review"); created_at=now()
+
+class DirectMessage(Base):
+    __tablename__="direct_messages"; id=pk()
+    sender_id=Column(Integer,ForeignKey("users.id")); recipient_id=Column(Integer,ForeignKey("users.id"))
+    body=Column(Text,default=""); message_type=Column(String(20),default="text")
+    media_path=Column(String(400),default=""); media_filename=Column(String(300),default="")
+    created_at=now()
+
+class MarketplacePost(Base):
+    __tablename__="marketplace_posts"; id=pk()
+    user_id=Column(Integer,ForeignKey("users.id")); title=Column(String(250)); description=Column(Text,default="")
+    price=Column(Float,default=0); currency=Column(String(5),default="KES"); kind=Column(String(30),default="service")
+    photo_path=Column(String(400),default=""); photo_filename=Column(String(300),default="")
+    active=Column(Boolean,default=True); created_at=now()
+
+class Story(Base):
+    __tablename__="stories"; id=pk()
+    user_id=Column(Integer,ForeignKey("users.id")); text=Column(Text,default="")
+    media_path=Column(String(400),default=""); media_filename=Column(String(300),default="")
+    created_at=now()
