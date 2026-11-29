@@ -224,11 +224,26 @@ def appointments(u:User=Depends(current_user),db:Session=Depends(get_db)):
 
 @router.get("/api/superapp/jobs")
 def jobs(db:Session=Depends(get_db)):
-    return [pack(j) for j in db.query(JobListing).filter_by(active=True).order_by(JobListing.id.desc()).limit(100)]
+    visible=[]
+    for j in db.query(JobListing).filter_by(active=True).order_by(JobListing.id.desc()).limit(100).all():
+        owner=db.get(User,j.organization_id)
+        if not owner or owner.status!="active": continue
+        if owner.role=="organization":
+            org=db.query(OrganizationProfile).filter_by(user_id=owner.id).first()
+            if not org or org.verification_status!="approved": continue
+        visible.append(pack(j))
+    return visible
 @router.post("/api/superapp/jobs")
 def post_job(b:JobIn,u:User=Depends(current_user),db:Session=Depends(get_db)):
     if u.role not in ("organization","provider") and not u.role in ("super","operations"):
         raise HTTPException(403,"Only verified business accounts or platform staff can publish jobs")
+    if u.role=="organization":
+        org=db.query(OrganizationProfile).filter_by(user_id=u.id).first()
+        if not org or org.verification_status!="approved": raise HTTPException(403,"Your organisation must be verified before publishing jobs")
+    if u.role=="provider":
+        from .models import ProviderProfile
+        profile=db.query(ProviderProfile).filter_by(user_id=u.id).first()
+        if not profile or profile.verification_status!="approved": raise HTTPException(403,"Your provider account must be verified before publishing jobs")
     j=JobListing(organization_id=u.id,title=b.title,description=b.description,location=b.location,job_type=b.job_type)
     db.add(j);db.commit();db.refresh(j);return pack(j)
 
