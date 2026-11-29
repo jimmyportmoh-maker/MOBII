@@ -160,7 +160,11 @@ def refund(rid: int, u: User = Depends(require("finance")), db: Session = Depend
 from .portal import router as portal_router
 app.include_router(portal_router)
 STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
-@app.get("/")
+@app.get("/manifest.webmanifest")
+def pwa_manifest(): return FileResponse(os.path.join(STATIC, "manifest.webmanifest"), media_type="application/manifest+json")
+@app.get("/sw.js")
+def pwa_service_worker(): return FileResponse(os.path.join(STATIC, "sw.js"), media_type="application/javascript", headers={"Service-Worker-Allowed": "/"})
+\n@app.get("/")
 def home(): return FileResponse(os.path.join(STATIC, "global.html"))
 @app.get("/app")
 def app_page(): return FileResponse(os.path.join(STATIC, "app.html"))
