@@ -69,7 +69,7 @@ async function login(){let d=await api('auth/login','POST',{email:le.value,passw
 async function reg(){let d=await api('auth/register','POST',{email:re.value,password:rp.value,name:rn.value,phone:rph.value,role:rr.value,business_name:bn.value});if(d){T=localStorage.mhp=d.token;boot()}}
 function out(){localStorage.removeItem('mhp');T=null;$('who').innerHTML='';authView()}
 async function boot(){if(!T)return authView();let m=await api('me');if(!m)return out();
-$('who').innerHTML=`${h(m.name)} (${m.role}) <button class=l onclick="out()">Sign out</button> <button class=l onclick="community()">Community</button>`;
+$('who').innerHTML=`${h(m.name)} (${m.role}) <button class=l onclick="out()">Sign out</button> <button class=l onclick="community()">Community</button> <a class="t" href="/superapp" style="text-decoration:none;padding:7px 10px;margin-left:4px">Super App</a>`;
 if(m.role=='provider')provider();else if(m.role=='customer')customer();else if(m.role=='organization')organization();else view.innerHTML='<div class=c>Staff accounts use the <a href="/admin">admin dashboard</a>.</div>'}
 function serviceOptions(items){
  const groups={};
