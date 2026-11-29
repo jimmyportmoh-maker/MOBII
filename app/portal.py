@@ -433,3 +433,126 @@ def organization_evidence(file:UploadFile=File(...),u:User=Depends(current_user)
     with open(os.path.join(UPLOADS,stored),"wb") as f:f.write(data)
     op.evidence_photo=stored;op.evidence_filename=os.path.basename(file.filename or "business-photo")
     op.verification_status="under_review";db.commit();return {"ok":True,"status":"under_review"}
+
+
+# ---- Safaricom Daraja STK Push (sandbox by default)
+import base64, json, urllib.request, urllib.error
+from datetime import datetime
+
+class STKRequest(BaseModel):
+    amount: float
+    phone: str
+
+def daraja_request(url, payload=None, headers=None):
+    data = json.dumps(payload).encode() if payload is not None else None
+    req = urllib.request.Request(url, data=data, headers=headers or {}, method="POST" if data else "GET")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            return json.loads(response.read().decode())
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode(errors="replace")
+        raise HTTPException(502, "Daraja request failed: " + detail[:300])
+    except Exception:
+        raise HTTPException(502, "Could not connect to Safaricom Daraja.")
+
+def daraja_config():
+    mode = os.getenv("DARAJA_ENV", "sandbox").lower()
+    if mode != "sandbox":
+        raise HTTPException(503, "Live Daraja mode is disabled until production credentials and compliance checks are configured.")
+    keys = ["DARAJA_CONSUMER_KEY", "DARAJA_CONSUMER_SECRET", "DARAJA_SHORTCODE", "DARAJA_PASSKEY", "DARAJA_CALLBACK_URL"]
+    missing = [k for k in keys if not os.getenv(k)]
+    if missing:
+        raise HTTPException(503, "Configure Render environment variables: " + ", ".join(missing))
+    return {
+        "base": "https://sandbox.safaricom.co.ke",
+        "key": os.environ["DARAJA_CONSUMER_KEY"],
+        "secret": os.environ["DARAJA_CONSUMER_SECRET"],
+        "shortcode": os.environ["DARAJA_SHORTCODE"],
+        "passkey": os.environ["DARAJA_PASSKEY"],
+        "callback": os.environ["DARAJA_CALLBACK_URL"],
+    }
+
+@router.post("/api/bookings/{booking_id}/pay/stk")
+def initiate_stk(booking_id: int, data: STKRequest, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    if u.role != "customer":
+        raise HTTPException(403, "Customers only")
+    booking = db.get(Booking, booking_id)
+    if not booking or booking.customer_id != u.id:
+        raise HTTPException(404, "Booking not found")
+    if booking.status != "completed" or not booking.provider_id:
+        raise HTTPException(400, "STK payment is available after the provider marks the work complete.")
+    if data.amount < 1 or data.amount > 250000 or round(data.amount, 2) != data.amount:
+        raise HTTPException(400, "Enter a valid amount from KSh 1 to KSh 250,000.")
+    phone = "".join(ch for ch in data.phone if ch.isdigit())
+    if phone.startswith("0") and len(phone) == 10: phone = "254" + phone[1:]
+    if phone.startswith("7") or phone.startswith("1"): phone = "254" + phone
+    if not phone.startswith("254") or len(phone) != 12:
+        raise HTTPException(400, "Enter a valid Kenyan Safaricom number, e.g. 0712345678.")
+    if db.query(Escrow).filter_by(booking_id=booking.id).first():
+        raise HTTPException(409, "An escrow payment already exists for this booking.")
+    cfg = daraja_config()
+    auth = base64.b64encode((cfg["key"] + ":" + cfg["secret"]).encode()).decode()
+    token_data = daraja_request(cfg["base"] + "/oauth/v1/generate?grant_type=client_credentials", headers={"Authorization":"Basic " + auth})
+    access_token = token_data.get("access_token")
+    if not access_token: raise HTTPException(502, "Daraja did not return an access token.")
+    stamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
+    password = base64.b64encode((cfg["shortcode"] + cfg["passkey"] + stamp).encode()).decode()
+    payload = {"BusinessShortCode":cfg["shortcode"],"Password":password,"Timestamp":stamp,"TransactionType":"CustomerPayBillOnline",
+        "Amount":int(round(data.amount)),"PartyA":phone,"PartyB":cfg["shortcode"],"PhoneNumber":phone,
+        "CallBackURL":cfg["callback"],"AccountReference":"MOBIHUB-" + str(booking.id),"TransactionDesc":"MOBI HUB booking payment"}
+    result = daraja_request(cfg["base"] + "/mpesa/stkpush/v1/processrequest", payload,
+        {"Authorization":"Bearer " + access_token,"Content-Type":"application/json"})
+    checkout_id = result.get("CheckoutRequestID")
+    if result.get("ResponseCode") != "0" or not checkout_id:
+        raise HTTPException(502, result.get("ResponseDescription", "Safaricom did not accept the STK request."))
+    db.add(Payment(booking_id=booking.id, method="mpesa_stk", amount=float(int(round(data.amount))),
+        currency="KES", reference=checkout_id, status="pending"))
+    db.commit()
+    return {"ok":True,"status":"pending","checkout_request_id":checkout_id,
+        "message":"STK Push sent. Complete the prompt on your phone. Commission is allocated only after Safaricom confirms payment."}
+
+@router.post("/api/payments/daraja/callback")
+def daraja_callback(payload: dict, db: Session = Depends(get_db)):
+    callback = payload.get("Body", {}).get("stkCallback", {})
+    checkout_id = callback.get("CheckoutRequestID")
+    if not checkout_id: return {"ResultCode":0,"ResultDesc":"Callback received"}
+    payment = db.query(Payment).filter_by(reference=checkout_id, method="mpesa_stk").first()
+    if not payment or payment.status != "pending":
+        return {"ResultCode":0,"ResultDesc":"No pending payment matched"}
+    result_code = str(callback.get("ResultCode", ""))
+    if result_code != "0":
+        payment.status = "failed"
+        db.commit()
+        return {"ResultCode":0,"ResultDesc":"Payment marked failed"}
+    items = callback.get("CallbackMetadata", {}).get("Item", [])
+    meta = {x.get("Name"):x.get("Value") for x in items if isinstance(x,dict)}
+    paid_amount = float(meta.get("Amount", 0) or 0)
+    receipt = str(meta.get("MpesaReceiptNumber", "") or "")
+    if round(paid_amount, 2) != round(payment.amount, 2) or not receipt:
+        payment.status = "failed"
+        db.commit()
+        return {"ResultCode":0,"ResultDesc":"Payment metadata mismatch"}
+    if db.query(Payment).filter(Payment.reference == receipt, Payment.id != payment.id).first():
+        payment.status = "failed"; db.commit()
+        return {"ResultCode":0,"ResultDesc":"Receipt already recorded"}
+    booking = db.get(Booking, payment.booking_id)
+    if not booking or not booking.provider_id:
+        payment.status = "failed"; db.commit()
+        return {"ResultCode":0,"ResultDesc":"Booking not eligible"}
+    commission = round(paid_amount * 0.10, 2)
+    payout = round(paid_amount - commission, 2)
+    payment.status = "paid"
+    payment.reference = receipt
+    escrow = db.query(Escrow).filter_by(booking_id=booking.id).first()
+    if not escrow:
+        escrow = Escrow(booking_id=booking.id, amount=paid_amount, currency="KES",
+            commission_pct=10, commission_amount=commission, payout_amount=payout,
+            customer_ref=receipt, status="funded")
+        db.add(escrow)
+    else:
+        escrow.amount=paid_amount; escrow.commission_pct=10; escrow.commission_amount=commission
+        escrow.payout_amount=payout; escrow.customer_ref=receipt; escrow.status="funded"
+    db.add(EscrowEvent(escrow_id=escrow.id, actor_id=booking.customer_id, event="daraja_payment_confirmed",
+        note="Safaricom callback confirmed; 10% commission allocated; provider payout remains subject to finance release."))
+    db.commit()
+    return {"ResultCode":0,"ResultDesc":"Payment processed"}
