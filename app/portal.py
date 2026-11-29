@@ -1,6 +1,9 @@
 import os, uuid
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from fastapi.responses import FileResponse
+from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey
+from datetime import datetime
+from .db import Base, engine
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from .db import get_db
@@ -14,6 +17,53 @@ os.makedirs(UPLOADS, exist_ok=True)
 DOC_TYPES = ["National ID", "Passport", "Selfie with ID", "Business registration", "Professional licence", "Other"]
 ALLOWED, MAXB = {".pdf", ".jpg", ".jpeg", ".png"}, 8 * 1024 * 1024
 PROFILE_MAXB = 50 * 1024 * 1024
+class SocialPhotoPost(Base):
+    __tablename__="mobi_social_photo_posts"
+    id=Column(Integer,primary_key=True)
+    user_id=Column(Integer,ForeignKey("users.id"),index=True)
+    caption=Column(Text,default="")
+    stored_name=Column(String(120),unique=True)
+    created_at=Column(DateTime,default=datetime.utcnow)
+class SocialPhotoLike(Base):
+    __tablename__="mobi_social_photo_likes"
+    id=Column(Integer,primary_key=True)
+    post_id=Column(Integer,ForeignKey("mobi_social_photo_posts.id"),index=True)
+    user_id=Column(Integer,ForeignKey("users.id"),index=True)
+class SocialPhotoComment(Base):
+    __tablename__="mobi_social_photo_comments"
+    id=Column(Integer,primary_key=True)
+    post_id=Column(Integer,ForeignKey("mobi_social_photo_posts.id"),index=True)
+    user_id=Column(Integer,ForeignKey("users.id"))
+    body=Column(String(1000))
+    created_at=Column(DateTime,default=datetime.utcnow)
+class SocialMessageAttachment(Base):
+    __tablename__="mobi_social_message_attachments"
+    id=Column(Integer,primary_key=True)
+    message_id=Column(Integer,ForeignKey("direct_messages.id"),index=True)
+    uploader_id=Column(Integer,ForeignKey("users.id"))
+    stored_name=Column(String(120),unique=True)
+    original_name=Column(String(255))
+    media_type=Column(String(100))
+    size=Column(Integer,default=0)
+    created_at=Column(DateTime,default=datetime.utcnow)
+
+Base.metadata.create_all(engine)
+PHOTO_DIR=os.path.join(UPLOADS,"mobi_communication_photos")
+ATTACH_DIR=os.path.join(UPLOADS,"mobi_communication_attachments")
+os.makedirs(PHOTO_DIR,exist_ok=True);os.makedirs(ATTACH_DIR,exist_ok=True)
+PHOTO_LIMIT=12*1024*1024
+ATTACH_LIMIT=15*1024*1024
+PHOTO_TYPES={"image/jpeg":".jpg","image/png":".png","image/webp":".webp"}
+ATTACH_TYPES={**PHOTO_TYPES,"application/pdf":".pdf","text/plain":".txt"}
+def social_photo_row(p,db,u):
+    owner=db.get(User,p.user_id)
+    return {"id":p.id,"user_id":p.user_id,"owner_name":owner.name if owner else "Member","caption":p.caption,
+        "photo_url":f"/api/social/photo-posts/{p.id}/file",
+        "likes":db.query(SocialPhotoLike).filter_by(post_id=p.id).count(),
+        "comments":db.query(SocialPhotoComment).filter_by(post_id=p.id).count(),
+        "liked":bool(db.query(SocialPhotoLike).filter_by(post_id=p.id,user_id=u.id).first()),
+        "created_at":p.created_at.isoformat() if p.created_at else ""}
+
 def row(o): return {c.name: getattr(o, c.name) for c in o.__table__.columns if c.name != "password_hash"}
 def log(db, e, u, event, note=""): db.add(EscrowEvent(escrow_id=e.id, actor_id=u.id, event=event, note=note))
 def audit(db, u, action, tid, detail=""): db.add(AuditLog(admin_id=u.id, action=action, resource="escrow", target_id=tid, detail=detail))
@@ -386,12 +436,116 @@ def send_message(data:dict,u:User=Depends(current_user),db:Session=Depends(get_d
 @router.get("/api/social/messages/{other_id}")
 def conversation(other_id:int,u:User=Depends(current_user),db:Session=Depends(get_db)):
     if db.query(UserBlock).filter(((UserBlock.blocker_id==u.id)&(UserBlock.blocked_id==other_id))|((UserBlock.blocker_id==other_id)&(UserBlock.blocked_id==u.id))).first(): raise HTTPException(403,"Messaging is unavailable because one account has blocked the other")
-    return [row(m) for m in db.query(DirectMessage).filter(
+    return [{**row(m),"attachments":[{"id":a.id,"name":a.original_name,"url":f"/api/social/message-attachments/{a.id}","media_type":a.media_type,"size":a.size} for a in db.query(SocialMessageAttachment).filter_by(message_id=m.id).all()]} for m in db.query(DirectMessage).filter(
         ((DirectMessage.sender_id==u.id)&(DirectMessage.recipient_id==other_id))|
         ((DirectMessage.sender_id==other_id)&(DirectMessage.recipient_id==u.id))
-    ).order_by(DirectMessage.id.asc()).limit(500)]
+    ).order_by(DirectMessage.id.asc()).limit(500).all()]
 
-@router.post("/api/social/posts")
+
+@router.post("/api/social/photo-posts")
+async def create_social_photo_post(file:UploadFile=File(...),caption:str=Form(""),u:User=Depends(current_user),db:Session=Depends(get_db)):
+    if len(caption)>2200: raise HTTPException(400,"Caption is too long")
+    typ=(file.content_type or "").lower()
+    if typ not in PHOTO_TYPES: raise HTTPException(400,"Upload a JPG, PNG or WebP photo")
+    name=uuid.uuid4().hex+PHOTO_TYPES[typ]; path=os.path.join(PHOTO_DIR,name); size=0
+    try:
+        with open(path,"wb") as out:
+            while True:
+                chunk=await file.read(1024*1024)
+                if not chunk: break
+                size+=len(chunk)
+                if size>PHOTO_LIMIT: raise HTTPException(413,"Photo must be 12 MB or smaller")
+                out.write(chunk)
+        if not size: raise HTTPException(400,"Photo is empty")
+        post=SocialPhotoPost(user_id=u.id,caption=caption.strip(),stored_name=name)
+        db.add(post);db.commit();db.refresh(post);return social_photo_row(post,db,u)
+    except Exception:
+        if os.path.exists(path): os.remove(path)
+        raise
+    finally: await file.close()
+
+@router.get("/api/social/photo-posts")
+def social_photo_feed(u:User=Depends(current_user),db:Session=Depends(get_db)):
+    blocked=[x.blocked_id for x in db.query(UserBlock).filter_by(blocker_id=u.id).all()]
+    blocked_by=[x.blocker_id for x in db.query(UserBlock).filter_by(blocked_id=u.id).all()]
+    hidden=set(blocked+blocked_by)
+    posts=db.query(SocialPhotoPost).order_by(SocialPhotoPost.id.desc()).limit(100).all()
+    return [social_photo_row(p,db,u) for p in posts if p.user_id not in hidden and db.get(User,p.user_id) and db.get(User,p.user_id).status=="active"]
+
+@router.get("/api/social/photo-posts/{post_id}/file")
+def social_photo_file(post_id:int,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    p=db.get(SocialPhotoPost,post_id)
+    if not p or not db.get(User,p.user_id) or db.get(User,p.user_id).status!="active": raise HTTPException(404,"Photo not found")
+    if db.query(UserBlock).filter(((UserBlock.blocker_id==u.id)&(UserBlock.blocked_id==p.user_id))|((UserBlock.blocker_id==p.user_id)&(UserBlock.blocked_id==u.id))).first(): raise HTTPException(403,"Photo unavailable")
+    path=os.path.join(PHOTO_DIR,p.stored_name)
+    if not os.path.isfile(path): raise HTTPException(404,"Photo file unavailable")
+    ext=os.path.splitext(path)[1].lower(); media={".jpg":"image/jpeg",".png":"image/png",".webp":"image/webp"}.get(ext,"application/octet-stream")
+    return FileResponse(path,media_type=media)
+
+@router.post("/api/social/photo-posts/{post_id}/like")
+def toggle_social_photo_like(post_id:int,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    p=db.get(SocialPhotoPost,post_id)
+    if not p: raise HTTPException(404,"Post not found")
+    existing=db.query(SocialPhotoLike).filter_by(post_id=post_id,user_id=u.id).first()
+    if existing: db.delete(existing); liked=False
+    else: db.add(SocialPhotoLike(post_id=post_id,user_id=u.id));liked=True
+    db.commit()
+    return {"liked":liked,"likes":db.query(SocialPhotoLike).filter_by(post_id=post_id).count()}
+
+@router.get("/api/social/photo-posts/{post_id}/comments")
+def social_photo_comments(post_id:int,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    if not db.get(SocialPhotoPost,post_id): raise HTTPException(404,"Post not found")
+    rows=db.query(SocialPhotoComment).filter_by(post_id=post_id).order_by(SocialPhotoComment.id.asc()).limit(100).all()
+    return [{"id":x.id,"user_id":x.user_id,"name":db.get(User,x.user_id).name if db.get(User,x.user_id) else "Member","body":x.body,"created_at":x.created_at.isoformat()} for x in rows]
+
+@router.post("/api/social/photo-posts/{post_id}/comments")
+def add_social_photo_comment(post_id:int,data:dict,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    p=db.get(SocialPhotoPost,post_id)
+    body=str(data.get("body","")).strip()
+    if not p: raise HTTPException(404,"Post not found")
+    if not body or len(body)>1000: raise HTTPException(400,"Comment must be 1 to 1,000 characters")
+    item=SocialPhotoComment(post_id=post_id,user_id=u.id,body=body);db.add(item);db.commit();db.refresh(item)
+    return {"id":item.id,"user_id":u.id,"name":u.name,"body":body,"created_at":item.created_at.isoformat()}
+
+@router.post("/api/social/messages/{other_id}/attachment")
+async def send_message_attachment(other_id:int,file:UploadFile=File(...),caption:str=Form(""),u:User=Depends(current_user),db:Session=Depends(get_db)):
+    recipient=db.get(User,other_id)
+    if not recipient or recipient.status!="active" or recipient.id==u.id: raise HTTPException(404,"Recipient not found")
+    if db.query(UserBlock).filter(((UserBlock.blocker_id==u.id)&(UserBlock.blocked_id==other_id))|((UserBlock.blocker_id==other_id)&(UserBlock.blocked_id==u.id))).first(): raise HTTPException(403,"Messaging is unavailable because one account has blocked the other")
+    typ=(file.content_type or "").lower()
+    if typ not in ATTACH_TYPES: raise HTTPException(400,"Allowed attachments: photos, PDF and text files")
+    name=uuid.uuid4().hex+ATTACH_TYPES[typ];path=os.path.join(ATTACH_DIR,name);size=0
+    try:
+        with open(path,"wb") as out:
+            while True:
+                chunk=await file.read(1024*1024)
+                if not chunk: break
+                size+=len(chunk)
+                if size>ATTACH_LIMIT: raise HTTPException(413,"Attachment must be 15 MB or smaller")
+                out.write(chunk)
+        if not size: raise HTTPException(400,"Attachment is empty")
+        msg=DirectMessage(sender_id=u.id,recipient_id=other_id,body=caption.strip() or "Attachment")
+        db.add(msg);db.flush()
+        attachment=SocialMessageAttachment(message_id=msg.id,uploader_id=u.id,stored_name=name,original_name=(file.filename or "attachment")[:255],media_type=typ,size=size)
+        db.add(attachment);db.commit();db.refresh(msg)
+        return {"message":row(msg),"attachment":{"id":attachment.id,"name":attachment.original_name,"url":f"/api/social/message-attachments/{attachment.id}","media_type":typ,"size":size}}
+    except Exception:
+        if os.path.exists(path): os.remove(path)
+        raise
+    finally: await file.close()
+
+@router.get("/api/social/message-attachments/{attachment_id}")
+def get_message_attachment(attachment_id:int,u:User=Depends(current_user),db:Session=Depends(get_db)):
+    a=db.get(SocialMessageAttachment,attachment_id)
+    if not a: raise HTTPException(404,"Attachment not found")
+    msg=db.get(DirectMessage,a.message_id)
+    if not msg or u.id not in (msg.sender_id,msg.recipient_id): raise HTTPException(403,"Attachment access denied")
+    if db.query(UserBlock).filter(((UserBlock.blocker_id==msg.sender_id)&(UserBlock.blocked_id==msg.recipient_id))|((UserBlock.blocker_id==msg.recipient_id)&(UserBlock.blocked_id==msg.sender_id))).first(): raise HTTPException(403,"Attachment unavailable")
+    path=os.path.join(ATTACH_DIR,a.stored_name)
+    if not os.path.isfile(path): raise HTTPException(404,"Attachment file unavailable")
+    return FileResponse(path,media_type=a.media_type,filename=a.original_name,content_disposition_type="attachment")
+
+\n@router.post("/api/social/posts")
 def social_post(data:dict,u:User=Depends(current_user),db:Session=Depends(get_db)):
     title=str(data.get("title","")).strip(); description=str(data.get("description","")).strip()
     if len(title)<2 or len(description)<5: raise HTTPException(400,"Add a title and description")
