@@ -58,7 +58,7 @@ function authView(){view.innerHTML=`<div class="auth-shell">
 <button onclick="login()">Sign in</button></div>
 <div class="auth-divider">NEW TO MOBI HUB?</div>
 <div class="auth-card"><h2>Create your account</h2><p class="auth-sub">Join MOBI HUB as a customer or register your service business as a provider.</p>
-<label for="rr">Account type</label><select id=rr onchange="$('bn').style.display=this.value=='provider'?'':'none'"><option value=customer>I need a service (customer)</option><option value=provider>I offer services (provider)</option></select>
+<label for="rr">Account type</label><select id=rr onchange="$('bn').style.display=(this.value=='provider'||this.value=='organization')?'':'none'"><option value=customer>I need a service (customer)</option><option value=provider>I offer services (provider)</option><option value=organization>Register an organisation</option></select>
 <label for="rn">Full name</label><input id=rn autocomplete=name placeholder="Enter your full name">
 <label for="re">Email address</label><input id=re type=email autocomplete=email placeholder="Enter your email">
 <label for="rph">Phone number</label><input id=rph type=tel autocomplete=tel placeholder="Enter your phone number">
@@ -69,13 +69,22 @@ async function login(){let d=await api('auth/login','POST',{email:le.value,passw
 async function reg(){let d=await api('auth/register','POST',{email:re.value,password:rp.value,name:rn.value,phone:rph.value,role:rr.value,business_name:bn.value});if(d){T=localStorage.mhp=d.token;boot()}}
 function out(){localStorage.removeItem('mhp');T=null;$('who').innerHTML='';authView()}
 async function boot(){if(!T)return authView();let m=await api('me');if(!m)return out();
-$('who').innerHTML=`${h(m.name)} (${m.role}) <button class=l onclick="out()">Sign out</button>`;
-if(m.role=='provider')provider();else if(m.role=='customer')customer();else view.innerHTML='<div class=c>Staff accounts use the <a href="/admin">admin dashboard</a>.</div>'}
+$('who').innerHTML=`${h(m.name)} (${m.role}) <button class=l onclick="out()">Sign out</button> <button class=l onclick="community()">Community</button>`;
+if(m.role=='provider')provider();else if(m.role=='customer')customer();else if(m.role=='organization')organization();else view.innerHTML='<div class=c>Staff accounts use the <a href="/admin">admin dashboard</a>.</div>'}
 function serviceOptions(items){
  const groups={};
  (items||[]).forEach(s=>{const name=s.category_name||"Other services";(groups[name]??=[]).push(s)});
  return Object.keys(groups).sort((a,b)=>a.localeCompare(b)).map(name=>`<optgroup label="${h(name)}">${groups[name].map(s=>`<option value="${s.id}">${h(s.name)}</option>`).join("")}</optgroup>`).join("") || '<option value="">No services are currently available</option>';
 }
+
+async function organization(){view.innerHTML='<div class=c><h2>Organisation dashboard</h2><p>Upload business photos or ownership evidence for review. Do not upload confidential documents.</p><label>Business evidence photo</label><input id=orgfile type=file accept=.jpg,.jpeg,.png><button onclick=orgEvidence()>Upload photo</button><button onclick=community()>Community</button></div>';}
+async function orgEvidence(){const f=$('orgfile').files[0];if(!f)return alert('Choose a photo');let x=new FormData();x.append('file',f);let d=await api('social/organization/evidence','POST',x,true);if(d)alert('Submitted for review');}
+async function community(){let [people,posts,stories]=await Promise.all([api('social/directory'),api('social/posts'),api('social/stories')]);view.innerHTML='<div class=c><h2>Community</h2><button class=l onclick=boot()>Back</button><h3>Status</h3><textarea id=stxt placeholder=Share-update></textarea><button onclick=postStory()>Post status</button><h3>Marketplace listing</h3><input id=ptitle placeholder=Title><select id=pkind><option value=service>Service</option><option value=goods>Goods</option><option value=hotel>Hotel</option><option value=appointment>Appointment</option></select><input id=pprice type=number placeholder=Price><textarea id=pdesc placeholder=Description></textarea><button onclick=publishPost()>Publish</button></div><div class=c><h3>Stories</h3>'+stories.map(s=>'<p><b>'+h(s.name)+'</b>: '+h(s.text)+'</p>').join('')+'</div><div class=c><h3>Marketplace</h3>'+posts.map(p=>'<div class=c><b>'+h(p.title)+'</b> '+h(p.kind)+'<p>'+h(p.description)+'</p><p>'+h(p.owner_name)+' · KSh '+h(p.price)+'</p></div>').join('')+'</div><div class=c><h3>Directory</h3>'+people.map(p=>'<div class=c><b>'+h(p.label)+'</b> ('+h(p.role)+')<p>'+h(p.name)+'</p><button onclick=chatWith('+p.id+')>Message</button></div>').join('')+'</div>';}
+async function postStory(){let d=await api('social/stories','POST',{text:stxt.value});if(d)community();}
+async function publishPost(){let d=await api('social/posts','POST',{title:ptitle.value,description:pdesc.value,price:pprice.value,kind:pkind.value});if(d)community();}
+async function chatWith(id){let msgs=await api('social/messages/'+id);window.chatRecipient=id;view.innerHTML='<div class=c><h3>Messenger</h3><button class=l onclick=community()>Back</button>'+msgs.map(m=>'<p>'+h(m.body)+'</p>').join('')+'<textarea id=chatbody></textarea><button onclick=sendChat()>Send</button></div>';}
+async function sendChat(){let d=await api('social/messages','POST',{recipient_id:window.chatRecipient,body:chatbody.value});if(d)chatWith(window.chatRecipient);}
+
 // ---------- customer
 async function customer(){
  const [sv,my]=await Promise.all([api('services'),api('bookings/mine')]);
