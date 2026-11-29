@@ -37,3 +37,17 @@ file encryption at rest, refresh tokens, migrations (Alembic), rate limiting.
   Finance admin checks the platform account and clicks **confirm** -> provider delivers -> customer approves (or disputes) ->
   Finance admin pays the provider by hand and records the payout reference (**release**), or pays the customer back (**refund**). Every step is logged (Escrow > history).
 - Payment codes can't be reused across bookings. If you used v1 before, do not delete your production database; use a proper migration strategy for schema changes.
+
+
+## Super app foundation (v3)
+- Open the integrated module dashboard at `/superapp` after signing in to the main app.
+- Global search across active user accounts, catalogue services and product listings.
+- Community groups (public/private), membership, follows and in-app notifications.
+- Product marketplace with seller listings, stock counts, order creation and order history.
+- Appointment requests for service providers, including health, education, hotel, transport and consultation categories.
+- Organization/provider job listings.
+- Safety reporting and a Mobi Rewards points-history foundation.
+- Existing chat, stories, service catalogue, provider verification, booking and admin workflows remain available.
+
+### Important integration status
+The super-app release adds working database-backed foundations and request flows, not every external service connection. Marketplace orders do not collect money; no wallet balance is held. M-Pesa Daraja, SMS/email/push delivery, WebSocket live chat, voice/video calls, live GPS tracking, delivery dispatch, flight/hotel partner reservations, reward redemption and offline sync still require additional providers, secure configuration, migrations/operations work and end-to-end testing. Do not accept real customer funds based only on an order record. Configure persistent private file storage and database backups before production use.
