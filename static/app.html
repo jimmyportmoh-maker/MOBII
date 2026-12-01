@@ -50,7 +50,7 @@ const h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ST={requested:'Choose a provider',provider_selected:'Waiting for provider',confirmed:'Provider accepted',completed:'Work completed – payment due',cancelled:'Cancelled',awaiting_payment:'Awaiting payment',payment_submitted:'Payment being checked',funded:'Paid – held in escrow',delivered:'Delivered – awaiting approval',approved:'Approved – payout pending',disputed:'Disputed – under review',released:'Completed – provider paid',refunded:'Refunded'};
 async function api(p,m='GET',b,form){let hd={};if(T)hd.Authorization='Bearer '+T;if(!form)hd['Content-Type']='application/json';
 let r=await fetch('/api/'+p,{method:m,headers:hd,body:form?b:b?JSON.stringify(b):undefined});let d=await r.json().catch(()=>({}));
-if(!r.ok){alert(typeof d.detail=='string'?d.detail:(d.detail?'Request could not be completed.':'Please check the information and try again.'));return null}return d}
+if(!r.ok){if(r.status===401&&T){localStorage.removeItem('mhp');T=null;alert('Your session needs refreshing. Please sign in again.');authView();return null}alert(typeof d.detail=='string'?d.detail:(d.detail?'Request could not be completed.':'Please check the information and try again.'));return null}return d}
 function authView(){view.innerHTML=`<div class="auth-shell">
 <div class="auth-card"><span class="auth-mark">WELCOME TO MOBI HUB</span><h2>Sign in</h2><p class="auth-sub">Welcome back. Sign in to manage your services and requests.</p>
 <label for="le">Email address</label><input id=le type=email autocomplete=email placeholder="Enter your email">
@@ -65,7 +65,7 @@ function authView(){view.innerHTML=`<div class="auth-shell">
 <label for="bn">Business name (providers)</label><input id=bn placeholder="Enter your business name" style="display:none">
 <label for="rp">Create password</label><input id=rp type=password autocomplete=new-password placeholder="At least 8 characters">
 <button onclick="reg()">Create account</button></div></div>`}
-async function login(){let d=await api('auth/login','POST',{email:le.value,password:lp.value});if(d){T=localStorage.mhp=d.token;boot()}}
+async function login(){let d=await api('auth/login','POST',{email:le.value,password:lp.value});if(d){T=localStorage.mhp=d.token;if(!['customer','provider','organization'].includes(d.role)){localStorage.mh=d.token;location.replace('/admin');return}boot()}}
 async function reg(){let d=await api('auth/register','POST',{email:re.value,password:rp.value,name:rn.value,phone:rph.value,role:rr.value,business_name:bn.value});if(d){T=localStorage.mhp=d.token;boot()}}
 function out(){localStorage.removeItem('mhp');T=null;$('who').innerHTML='';authView()}
 async function boot(){if(!T)return authView();let m=await api('me');if(!m)return out();if(new URLSearchParams(location.search).get('next')==='communication'){location.replace('/communication');return;}
