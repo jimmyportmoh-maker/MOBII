@@ -279,3 +279,69 @@ def router_jobs(tenant_id: int, user: User = Depends(current_user), db: Session 
     return [{"id": j.id, "router_id": j.router_id, "customer_id": j.customer_id, "action": j.action,
              "mode": j.mode, "status": j.status, "detail": j.detail, "created_at": j.created_at.isoformat()}
             for j in db.query(RouterJob).filter_by(tenant_id=tenant_id).order_by(RouterJob.id.desc()).limit(200)]
+
+
+# Router credentials are encrypted at rest with a key held only in the host environment.
+# Live device execution deliberately remains disabled; this API only stores credentials.
+from cryptography.fernet import Fernet, InvalidToken
+import os
+
+class RouterSecret(Base):
+    __tablename__ = "billing_router_secrets"
+    id = Column(Integer, primary_key=True)
+    tenant_id = Column(Integer, ForeignKey("billing_isp_tenants.id"), unique=True, index=True, nullable=False)
+    router_id = Column(Integer, ForeignKey("billing_routers.id"), unique=True, nullable=False)
+    username = Column(String(120), nullable=False)
+    encrypted_password = Column(Text, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+Base.metadata.create_all(engine)
+
+def _fernet():
+    key = os.getenv("MOBI_ROUTER_ENCRYPTION_KEY", "")
+    if not key:
+        raise HTTPException(503, "Router credential encryption is not configured. Set MOBI_ROUTER_ENCRYPTION_KEY in the hosting environment.")
+    try:
+        return Fernet(key.encode())
+    except Exception:
+        raise HTTPException(503, "MOBI_ROUTER_ENCRYPTION_KEY is invalid.")
+
+class RouterCredentialIn(BaseModel):
+    router_id: int
+    username: str = Field(min_length=1, max_length=120)
+    password: str = Field(min_length=1, max_length=500)
+
+@router.post("/router-credentials")
+def save_router_credentials(tenant_id: int, data: RouterCredentialIn,
+                            user: User = Depends(current_user), db: Session = Depends(get_db)):
+    tenant_access(db, user, tenant_id, ["isp_admin", "network"])
+    device = db.query(ISPRouter).filter_by(id=data.router_id, tenant_id=tenant_id).first()
+    if not device:
+        raise HTTPException(404, "Router not found in this ISP workspace")
+    encrypted = _fernet().encrypt(data.password.encode()).decode()
+    secret = db.query(RouterSecret).filter_by(tenant_id=tenant_id, router_id=device.id).first()
+    if secret:
+        secret.username = data.username
+        secret.encrypted_password = encrypted
+        secret.updated_at = datetime.utcnow()
+    else:
+        db.add(RouterSecret(tenant_id=tenant_id, router_id=device.id,
+                            username=data.username, encrypted_password=encrypted))
+    db.add(AuditLog(admin_id=user.id, action="store_router_credential", resource="billing_router",
+                    target_id=device.id, detail="Encrypted credential updated; secret value omitted"))
+    db.commit()
+    return {"ok": True, "router_id": device.id, "credential_saved": True,
+            "live_execution_enabled": False}
+
+@router.get("/summary")
+def billing_summary(tenant_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    tenant_access(db, user, tenant_id)
+    return {
+        "customers": db.query(ISPCustomer).filter_by(tenant_id=tenant_id).count(),
+        "plans": db.query(ISPPlan).filter_by(tenant_id=tenant_id, active=True).count(),
+        "invoices": db.query(ISPInvoice).filter_by(tenant_id=tenant_id).count(),
+        "unpaid_total": str(sum((Decimal(str(x.total)) for x in db.query(ISPInvoice).filter_by(tenant_id=tenant_id, status="unpaid").all()), Decimal("0.00"))),
+        "routers": db.query(ISPRouter).filter_by(tenant_id=tenant_id).count(),
+        "queued_router_jobs": db.query(RouterJob).filter_by(tenant_id=tenant_id, status="awaiting_adapter").count(),
+        "live_router_execution_enabled": False
+    }
