@@ -4,6 +4,7 @@ Router jobs are dry-run only until a reviewed RouterOS/RADIUS adapter and encryp
 per-tenant credentials are configured. This module never sends commands to a live router.
 """
 from datetime import datetime, timedelta
+import base64, json, os, urllib.request, urllib.error
 from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy import Column, Integer, String, Text, Boolean, DateTime, ForeignKey, Numeric, UniqueConstraint
 from sqlalchemy.orm import Session
@@ -70,6 +71,19 @@ class ISPInvoice(Base):
     status = Column(String(20), default="unpaid")
     created_at = Column(DateTime, default=datetime.utcnow)
     __table_args__ = (UniqueConstraint("tenant_id", "invoice_no", name="uq_billing_invoice_no"),)
+
+class ISPBillingPayment(Base):
+    __tablename__ = "billing_payments"
+    id = Column(Integer, primary_key=True)
+    tenant_id = Column(Integer, ForeignKey("billing_isp_tenants.id"), index=True, nullable=False)
+    invoice_id = Column(Integer, ForeignKey("billing_invoices.id"), index=True, nullable=False)
+    phone = Column(String(20), nullable=False)
+    amount = Column(Numeric(12, 2), nullable=False)
+    checkout_request_id = Column(String(100), unique=True, index=True, nullable=False)
+    receipt = Column(String(100), unique=True, nullable=True)
+    status = Column(String(20), default="pending", nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
 
 class ISPRouter(Base):
     __tablename__ = "billing_routers"
@@ -242,6 +256,150 @@ def invoice_dict(i):
 def invoices(tenant_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     tenant_access(db, user, tenant_id)
     return [invoice_dict(i) for i in db.query(ISPInvoice).filter_by(tenant_id=tenant_id).order_by(ISPInvoice.id.desc()).limit(500)]
+
+
+class InvoiceSTKIn(BaseModel):
+    phone: str = Field(min_length=9, max_length=20)
+
+
+def _daraja_request(url, payload=None, headers=None):
+    data = json.dumps(payload).encode() if payload is not None else None
+    request = urllib.request.Request(url, data=data, headers=headers or {},
+                                     method="POST" if data is not None else "GET")
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return json.loads(response.read().decode())
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode(errors="replace")
+        raise HTTPException(502, "Daraja request failed: " + detail[:250])
+    except Exception:
+        raise HTTPException(502, "Could not connect to Safaricom Daraja.")
+
+
+def _billing_daraja_config():
+    # This release deliberately supports sandbox only. Live mode requires approved
+    # production credentials and a permitted merchant settlement arrangement.
+    if os.getenv("DARAJA_ENV", "sandbox").lower() != "sandbox":
+        raise HTTPException(503, "MOBII Billing live M-Pesa is disabled pending approved production onboarding.")
+    keys = ("DARAJA_CONSUMER_KEY", "DARAJA_CONSUMER_SECRET", "DARAJA_SHORTCODE",
+            "DARAJA_PASSKEY", "DARAJA_BILLING_CALLBACK_URL")
+    missing = [key for key in keys if not os.getenv(key)]
+    if missing:
+        raise HTTPException(503, "Configure Render environment variables: " + ", ".join(missing))
+    return {
+        "base": "https://sandbox.safaricom.co.ke",
+        "key": os.environ["DARAJA_CONSUMER_KEY"],
+        "secret": os.environ["DARAJA_CONSUMER_SECRET"],
+        "shortcode": os.environ["DARAJA_SHORTCODE"],
+        "passkey": os.environ["DARAJA_PASSKEY"],
+        "callback": os.environ["DARAJA_BILLING_CALLBACK_URL"],
+    }
+
+
+def _normalize_ke_phone(value: str) -> str:
+    phone = "".join(ch for ch in value if ch.isdigit())
+    if phone.startswith("0") and len(phone) == 10:
+        phone = "254" + phone[1:]
+    elif (phone.startswith("7") or phone.startswith("1")) and len(phone) == 9:
+        phone = "254" + phone
+    if not phone.startswith("254") or len(phone) != 12:
+        raise HTTPException(400, "Enter a valid Kenyan Safaricom number, e.g. 0712345678.")
+    return phone
+
+
+@router.post("/invoices/{invoice_id}/pay/stk")
+def initiate_invoice_stk(invoice_id: int, tenant_id: int, data: InvoiceSTKIn,
+                         user: User = Depends(current_user), db: Session = Depends(get_db)):
+    tenant_access(db, user, tenant_id, ["isp_admin", "billing"])
+    invoice = db.query(ISPInvoice).filter_by(id=invoice_id, tenant_id=tenant_id).first()
+    if not invoice:
+        raise HTTPException(404, "Invoice not found in this MOBII workspace")
+    if invoice.status == "paid":
+        raise HTTPException(409, "This invoice is already paid.")
+    if db.query(ISPBillingPayment).filter_by(invoice_id=invoice.id, status="pending").first():
+        raise HTTPException(409, "An M-Pesa payment request is already pending for this invoice.")
+    amount = money(invoice.total)
+    if amount < 1 or amount != amount.to_integral_value():
+        raise HTTPException(400, "M-Pesa invoice checkout requires a whole-number KSh amount of at least KSh 1.")
+    phone = _normalize_ke_phone(data.phone)
+    cfg = _billing_daraja_config()
+    auth = base64.b64encode((cfg["key"] + ":" + cfg["secret"]).encode()).decode()
+    token_data = _daraja_request(
+        cfg["base"] + "/oauth/v1/generate?grant_type=client_credentials",
+        headers={"Authorization": "Basic " + auth},
+    )
+    access_token = token_data.get("access_token")
+    if not access_token:
+        raise HTTPException(502, "Daraja did not return an access token.")
+    stamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
+    password = base64.b64encode((cfg["shortcode"] + cfg["passkey"] + stamp).encode()).decode()
+    payload = {
+        "BusinessShortCode": cfg["shortcode"], "Password": password, "Timestamp": stamp,
+        "TransactionType": "CustomerPayBillOnline", "Amount": int(amount),
+        "PartyA": phone, "PartyB": cfg["shortcode"], "PhoneNumber": phone,
+        "CallBackURL": cfg["callback"], "AccountReference": invoice.invoice_no[:12],
+        "TransactionDesc": "MOBII Billing invoice",
+    }
+    result = _daraja_request(cfg["base"] + "/mpesa/stkpush/v1/processrequest", payload,
+                             {"Authorization": "Bearer " + access_token, "Content-Type": "application/json"})
+    checkout_id = result.get("CheckoutRequestID")
+    if result.get("ResponseCode") != "0" or not checkout_id:
+        raise HTTPException(502, result.get("ResponseDescription", "Safaricom did not accept the STK request."))
+    db.add(ISPBillingPayment(tenant_id=tenant_id, invoice_id=invoice.id, phone=phone,
+                             amount=amount, checkout_request_id=checkout_id, status="pending"))
+    db.commit()
+    return {"ok": True, "status": "pending", "checkout_request_id": checkout_id,
+            "message": "M-Pesa STK Push sent in sandbox. Complete the prompt on the test phone."}
+
+
+@router.post("/payments/daraja/callback")
+def billing_daraja_callback(payload: dict, db: Session = Depends(get_db)):
+    callback = payload.get("Body", {}).get("stkCallback", {})
+    checkout_id = callback.get("CheckoutRequestID")
+    if not checkout_id:
+        return {"ResultCode": 0, "ResultDesc": "Callback received"}
+    payment = db.query(ISPBillingPayment).filter_by(checkout_request_id=checkout_id).first()
+    if not payment or payment.status != "pending":
+        return {"ResultCode": 0, "ResultDesc": "No pending billing payment matched"}
+    if str(callback.get("ResultCode", "")) != "0":
+        payment.status = "failed"
+        db.commit()
+        return {"ResultCode": 0, "ResultDesc": "Billing payment marked failed"}
+    items = callback.get("CallbackMetadata", {}).get("Item", [])
+    metadata = {item.get("Name"): item.get("Value") for item in items if isinstance(item, dict)}
+    paid_amount = money(metadata.get("Amount", 0) or 0)
+    receipt = str(metadata.get("MpesaReceiptNumber", "") or "")
+    if paid_amount != money(payment.amount) or not receipt:
+        payment.status = "failed"
+        db.commit()
+        return {"ResultCode": 0, "ResultDesc": "Billing payment metadata mismatch"}
+    if db.query(ISPBillingPayment).filter(ISPBillingPayment.receipt == receipt,
+                                           ISPBillingPayment.id != payment.id).first():
+        payment.status = "failed"
+        db.commit()
+        return {"ResultCode": 0, "ResultDesc": "M-Pesa receipt already recorded"}
+    invoice = db.get(ISPInvoice, payment.invoice_id)
+    if not invoice or invoice.tenant_id != payment.tenant_id or invoice.status == "paid":
+        payment.status = "failed"
+        db.commit()
+        return {"ResultCode": 0, "ResultDesc": "Invoice is no longer payable"}
+    payment.status = "paid"
+    payment.receipt = receipt
+    invoice.status = "paid"
+    db.commit()
+    return {"ResultCode": 0, "ResultDesc": "MOBII invoice payment recorded"}
+
+
+@router.get("/payments")
+def billing_payments(tenant_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    tenant_access(db, user, tenant_id)
+    rows = db.query(ISPBillingPayment).filter_by(tenant_id=tenant_id).order_by(
+        ISPBillingPayment.id.desc()).limit(500).all()
+    return [{
+        "id": row.id, "invoice_id": row.invoice_id, "phone": row.phone,
+        "amount": str(row.amount), "receipt": row.receipt or "",
+        "status": row.status, "created_at": row.created_at.isoformat(),
+    } for row in rows]
 
 @router.post("/routers")
 def create_router(tenant_id: int, data: RouterIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
