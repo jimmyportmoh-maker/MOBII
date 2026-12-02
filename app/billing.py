@@ -1,4 +1,4 @@
-"""Mobi Billing API: tenant-scoped Mobi customer management, plans, invoices and safe router job queue.
+"""MOBII Billing API: tenant-scoped MOBII customer management, plans, invoices and safe router job queue.
 
 Router jobs are dry-run only until a reviewed RouterOS/RADIUS adapter and encrypted
 per-tenant credentials are configured. This module never sends commands to a live router.
@@ -13,7 +13,7 @@ from .db import Base, engine, get_db
 from .models import User, AuditLog
 from .security import current_user
 
-router = APIRouter(prefix="/api/billing", tags=["Mobi Billing"])
+router = APIRouter(prefix="/api/billing", tags=["MOBII Billing"])
 
 class ISPTenant(Base):
     __tablename__ = "billing_isp_tenants"
@@ -101,12 +101,12 @@ def money(value):
 def tenant_access(db: Session, user: User, tenant_id: int, roles=None):
     tenant = db.get(ISPTenant, tenant_id)
     if not tenant or tenant.status != "active":
-        raise HTTPException(404, "Mobi workspace not found or inactive")
+        raise HTTPException(404, "MOBII workspace not found or inactive")
     if user.role == "super":
         return tenant
     membership = db.query(ISPMembership).filter_by(tenant_id=tenant_id, user_id=user.id).first()
     if not membership or (roles and membership.role not in roles):
-        raise HTTPException(403, "You do not have access to this Mobi workspace workspace")
+        raise HTTPException(403, "You do not have access to this MOBII workspace")
     return tenant
 
 class TenantIn(BaseModel):
@@ -149,12 +149,12 @@ class RouterJobIn(BaseModel):
 @router.post("/tenants")
 def create_tenant(data: TenantIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     if user.role != "super":
-        raise HTTPException(403, "Only Mobi Hub Super Admin can create Mobi workspaces")
+        raise HTTPException(403, "Only MOBII Super Admin can create MOBII workspaces")
     owner = db.query(User).filter(User.email == data.owner_email.strip().lower()).first()
     if not owner:
-        raise HTTPException(404, "Owner account must register in Mobi Hub first")
+        raise HTTPException(404, "Owner account must register in MOBII first")
     if db.query(ISPTenant).filter_by(slug=data.slug).first():
-        raise HTTPException(409, "ISP workspace slug already exists")
+        raise HTTPException(409, "MOBII workspace slug already exists")
     tenant = ISPTenant(name=data.name.strip(), slug=data.slug, currency=data.currency.upper())
     db.add(tenant); db.flush()
     db.add(ISPMembership(tenant_id=tenant.id, user_id=owner.id, role="isp_admin"))
@@ -177,9 +177,9 @@ def add_member(tenant_id: int, data: dict, user: User = Depends(current_user), d
     email = str(data.get("email", "")).strip().lower()
     role = str(data.get("role", "billing")).strip()
     if role not in ("isp_admin", "billing", "network", "support", "viewer"):
-        raise HTTPException(400, "Unsupported Mobi role")
+        raise HTTPException(400, "Unsupported MOBII role")
     target = db.query(User).filter_by(email=email).first()
-    if not target: raise HTTPException(404, "User must register in Mobi Hub first")
+    if not target: raise HTTPException(404, "User must register in MOBII first")
     exists = db.query(ISPMembership).filter_by(tenant_id=tenant_id, user_id=target.id).first()
     if exists: raise HTTPException(409, "User is already a member")
     db.add(ISPMembership(tenant_id=tenant_id, user_id=target.id, role=role)); db.commit()
@@ -198,7 +198,7 @@ def customer_dict(x):
 def create_customer(tenant_id: int, data: CustomerIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     tenant_access(db, user, tenant_id, ["isp_admin", "billing", "support"])
     if db.query(ISPCustomer).filter_by(tenant_id=tenant_id, account_no=data.account_no).first():
-        raise HTTPException(409, "Account number already exists in this ISP")
+        raise HTTPException(409, "Account number already exists in this MOBII workspace")
     item = ISPCustomer(tenant_id=tenant_id, **data.model_dump())
     db.add(item); db.commit(); db.refresh(item)
     return customer_dict(item)
@@ -221,9 +221,9 @@ def create_invoice(tenant_id: int, data: InvoiceIn, user: User = Depends(current
     tenant_access(db, user, tenant_id, ["isp_admin", "billing"])
     customer = db.query(ISPCustomer).filter_by(id=data.customer_id, tenant_id=tenant_id).first()
     plan = db.query(ISPPlan).filter_by(id=data.plan_id, tenant_id=tenant_id, active=True).first()
-    if not customer or not plan: raise HTTPException(404, "Customer or active plan not found in this ISP")
+    if not customer or not plan: raise HTTPException(404, "Customer or active plan not found in this MOBII workspace")
     if db.query(ISPInvoice).filter_by(tenant_id=tenant_id, invoice_no=data.invoice_no).first():
-        raise HTTPException(409, "Invoice number already exists in this ISP")
+        raise HTTPException(409, "Invoice number already exists in this MOBII workspace")
     subtotal = money(plan.price)
     tax = money(subtotal * data.tax_rate / Decimal("100"))
     total = subtotal + tax
@@ -262,9 +262,9 @@ def routers(tenant_id: int, user: User = Depends(current_user), db: Session = De
 def create_router_job(tenant_id: int, data: RouterJobIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     tenant_access(db, user, tenant_id, ["isp_admin", "network"])
     r = db.query(ISPRouter).filter_by(id=data.router_id, tenant_id=tenant_id).first()
-    if not r: raise HTTPException(404, "Router not found in this ISP")
+    if not r: raise HTTPException(404, "Router not found in this MOBII workspace")
     if data.customer_id and not db.query(ISPCustomer).filter_by(id=data.customer_id, tenant_id=tenant_id).first():
-        raise HTTPException(404, "Customer not found in this ISP")
+        raise HTTPException(404, "Customer not found in this MOBII workspace")
     # Safe first release: persist a dry-run job only. No network connection or access change is made.
     job = RouterJob(tenant_id=tenant_id, router_id=r.id, customer_id=data.customer_id,
         action=data.action, mode="dry_run", status="awaiting_adapter",
@@ -315,7 +315,7 @@ def save_router_credentials(tenant_id: int, data: RouterCredentialIn,
     tenant_access(db, user, tenant_id, ["isp_admin", "network"])
     device = db.query(ISPRouter).filter_by(id=data.router_id, tenant_id=tenant_id).first()
     if not device:
-        raise HTTPException(404, "Router not found in this ISP workspace")
+        raise HTTPException(404, "Router not found in this MOBII workspace")
     encrypted = _fernet().encrypt(data.password.encode()).decode()
     secret = db.query(RouterSecret).filter_by(tenant_id=tenant_id, router_id=device.id).first()
     if secret:
