@@ -1,4 +1,4 @@
-"""Mobi Billing API: tenant-scoped ISP CRM, plans, invoices and safe router job queue.
+"""Mobi Billing API: tenant-scoped Mobi customer management, plans, invoices and safe router job queue.
 
 Router jobs are dry-run only until a reviewed RouterOS/RADIUS adapter and encrypted
 per-tenant credentials are configured. This module never sends commands to a live router.
@@ -101,12 +101,12 @@ def money(value):
 def tenant_access(db: Session, user: User, tenant_id: int, roles=None):
     tenant = db.get(ISPTenant, tenant_id)
     if not tenant or tenant.status != "active":
-        raise HTTPException(404, "ISP workspace not found or inactive")
+        raise HTTPException(404, "Mobi workspace not found or inactive")
     if user.role == "super":
         return tenant
     membership = db.query(ISPMembership).filter_by(tenant_id=tenant_id, user_id=user.id).first()
     if not membership or (roles and membership.role not in roles):
-        raise HTTPException(403, "You do not have access to this ISP workspace")
+        raise HTTPException(403, "You do not have access to this Mobi workspace workspace")
     return tenant
 
 class TenantIn(BaseModel):
@@ -149,7 +149,7 @@ class RouterJobIn(BaseModel):
 @router.post("/tenants")
 def create_tenant(data: TenantIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     if user.role != "super":
-        raise HTTPException(403, "Only Mobi Hub Super Admin can create ISP workspaces")
+        raise HTTPException(403, "Only Mobi Hub Super Admin can create Mobi workspaces")
     owner = db.query(User).filter(User.email == data.owner_email.strip().lower()).first()
     if not owner:
         raise HTTPException(404, "Owner account must register in Mobi Hub first")
@@ -177,7 +177,7 @@ def add_member(tenant_id: int, data: dict, user: User = Depends(current_user), d
     email = str(data.get("email", "")).strip().lower()
     role = str(data.get("role", "billing")).strip()
     if role not in ("isp_admin", "billing", "network", "support", "viewer"):
-        raise HTTPException(400, "Unsupported ISP role")
+        raise HTTPException(400, "Unsupported Mobi role")
     target = db.query(User).filter_by(email=email).first()
     if not target: raise HTTPException(404, "User must register in Mobi Hub first")
     exists = db.query(ISPMembership).filter_by(tenant_id=tenant_id, user_id=target.id).first()
