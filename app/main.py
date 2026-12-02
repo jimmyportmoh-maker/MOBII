@@ -169,6 +169,8 @@ def pwa_service_worker(): return FileResponse(os.path.join(STATIC, "sw.js"), med
 def home(): return FileResponse(os.path.join(STATIC, "global.html"))
 @app.get("/app")
 def app_page(): return FileResponse(os.path.join(STATIC, "app.html"))
+@app.get("/billing")
+def billing_page(): return FileResponse(os.path.join(STATIC, "billing.html"))
 @app.get("/admin")
 def admin_page(): return FileResponse(os.path.join(STATIC, "admin.html"))
 @app.get("/superapp")
