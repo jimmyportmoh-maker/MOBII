@@ -658,7 +658,7 @@ def initiate_stk(booking_id: int, data: STKRequest, u: User = Depends(current_us
     password = base64.b64encode((cfg["shortcode"] + cfg["passkey"] + stamp).encode()).decode()
     payload = {"BusinessShortCode":cfg["shortcode"],"Password":password,"Timestamp":stamp,"TransactionType":"CustomerPayBillOnline",
         "Amount":int(round(data.amount)),"PartyA":phone,"PartyB":cfg["shortcode"],"PhoneNumber":phone,
-        "CallBackURL":cfg["callback"],"AccountReference":"MOBIHUB-" + str(booking.id),"TransactionDesc":"MOBI HUB booking payment"}
+        "CallBackURL":cfg["callback"],"AccountReference":"MOBIHUB-" + str(booking.id),"TransactionDesc":"MOBII booking payment"}
     result = daraja_request(cfg["base"] + "/mpesa/stkpush/v1/processrequest", payload,
         {"Authorization":"Bearer " + access_token,"Content-Type":"application/json"})
     checkout_id = result.get("CheckoutRequestID")
