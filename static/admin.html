@@ -16,7 +16,7 @@ main{flex:1;padding:18px;overflow:auto;min-width:0}.g{display:grid;grid-template
 <div id="login"><h2>Mobi Hub<br><small>Global Administration</small></h2>
 <input id="em" placeholder="Email" style="width:100%;margin:6px 0"><input id="pw" type="password" placeholder="Password" style="width:100%;margin:6px 0">
 <button onclick="login()" style="width:100%">Sign in</button><p id="err" style="color:#c33"></p></div>
-<div id="app" style="display:flex"><nav id="nav"><b>MOBI HUB ADMIN</b></nav><main id="main"></main></div>
+<div id="app" style="display:flex"><nav id="nav"><b>MOBI HUB ADMIN</b><a href="/billing" style="display:block;margin:8px 0;padding:9px;border-radius:7px;background:#e7f3ee;color:#075b40;font-weight:700;text-decoration:none">📡 Mobi Billing</a></nav><main id="main"></main></div>
 <script>
 let T=localStorage.mh,H=()=>({'Content-Type':'application/json',Authorization:'Bearer '+T});
 const SECTIONS={overview:'📊 Overview',users:'👥 Users',providers:'🏢 Providers',organizations:'🏛️ Organisations',documents:'🪪 Verification docs',categories:'🌐 Industries & categories',services:'🧩 Services',escrow:'🔒 Escrow',payouts:'🏦 Provider payouts',bookings:'📅 Bookings',payments:'💳 Payments',reviews:'⭐ Reviews',complaints:'⚖️ Disputes',audit:'🔐 Audit log',settings:'⚙️ Settings'};
@@ -26,7 +26,7 @@ const CREATE={categories:['name','parent_id'],services:['name','category_id','de
 async function api(p,m='GET',b){let r=await fetch('/api/'+p,{method:m,headers:H(),body:b?JSON.stringify(b):undefined});if(!r.ok){let d=await r.json().catch(()=>({}));if(r.status===401&&T){localStorage.removeItem('mh');T=null;login_.style.display='block';app.style.display='none';err.textContent='Your session needs refreshing. Sign in again.';return null}alert(d.detail||r.status);return null}return r.json()}
 async function login(){let r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em.value,password:pw.value})});
 let d=await r.json();if(!r.ok){err.textContent=d.detail;return}if(['customer','provider','organization'].includes(d.role)){err.textContent='This account uses the customer/provider dashboard. Open /app to continue.';return}T=localStorage.mh=d.token;start()}
-function start(){login_.style.display='none';app.style.display='flex';nav.innerHTML='<b>MOBI HUB ADMIN</b>'+Object.entries(SECTIONS).map(([k,v])=>`<a onclick="show('${k}')" id="n_${k}">${v}</a>`).join('')+'<a onclick="localStorage.clear();location.reload()">Sign out</a>';show('overview')}
+function start(){login_.style.display='none';app.style.display='flex';nav.innerHTML='<b>MOBI HUB ADMIN</b><a href="/billing" style="display:block;margin:8px 0;padding:9px;border-radius:7px;background:#e7f3ee;color:#075b40;font-weight:700;text-decoration:none">📡 Mobi Billing</a>'+Object.entries(SECTIONS).map(([k,v])=>`<a onclick="show('${k}')" id="n_${k}">${v}</a>`).join('')+'<a onclick="localStorage.clear();location.reload()">Sign out</a>';show('overview')}
 const login_=document.getElementById('login');
 if(T){api('admin/overview').then(d=>{if(d)start();else{login_.style.display='block';app.style.display='none'}})}
 async function show(k){document.querySelectorAll('nav a').forEach(a=>a.classList.remove('on'));document.getElementById('n_'+k)?.classList.add('on');

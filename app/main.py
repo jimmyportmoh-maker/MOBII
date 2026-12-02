@@ -157,6 +157,9 @@ def refund(rid: int, u: User = Depends(require("finance")), db: Session = Depend
     if not p or p.status != "paid": raise HTTPException(400, "Only paid payments can be refunded")
     p.status = "refunded"; db.commit(); audit(db, u, "refund", "payments", rid); return row(p)
 
+from .billing import router as billing_router
+app.include_router(billing_router)
+
 from .portal import router as portal_router
 app.include_router(portal_router)
 STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
@@ -169,6 +172,8 @@ def pwa_service_worker(): return FileResponse(os.path.join(STATIC, "sw.js"), med
 def home(): return FileResponse(os.path.join(STATIC, "global.html"))
 @app.get("/app")
 def app_page(): return FileResponse(os.path.join(STATIC, "app.html"))
+@app.get("/billing")
+def billing_page(): return FileResponse(os.path.join(STATIC, "billing.html"))
 @app.get("/admin")
 def admin_page(): return FileResponse(os.path.join(STATIC, "admin.html"))
 @app.get("/superapp")

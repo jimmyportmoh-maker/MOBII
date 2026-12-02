@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mobi Billing | ISP Management</title>
+<style>
+:root{--bg:#f2f6fa;--panel:#fff;--ink:#172b43;--muted:#64748b;--line:#dce5ee;--green:#087f5b;--blue:#1769aa;--purple:#7250a5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,Arial,sans-serif}
+header{background:linear-gradient(110deg,#073b35,#0c6b55);color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header b{font-size:20px}header a{color:#fff;text-decoration:none;border:1px solid #ffffff70;border-radius:8px;padding:8px 12px}
+.layout{display:grid;grid-template-columns:235px minmax(0,1fr);min-height:calc(100vh - 64px)}
+nav{background:#102d3a;color:#e8f1f5;padding:16px 12px}nav h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#a9c2c9;padding:0 10px}
+nav button{width:100%;border:0;background:transparent;color:inherit;text-align:left;padding:10px;border-radius:8px;margin:2px 0;font:inherit;cursor:pointer}
+nav button.active,nav button:hover{background:#1b4c55;color:#fff}
+main{padding:24px;min-width:0;max-width:1500px;width:100%;margin:auto}
+h1{margin:0 0 6px;font-size:27px}h2{margin:0 0 12px;font-size:20px}.muted{color:var(--muted);line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:13px;margin:18px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px;box-shadow:0 4px 15px #17324b08}
+.card .label{font-size:13px;color:var(--muted)}.card strong{display:block;font-size:25px;margin:6px 0}
+.banner{border:1px solid #c8dced;background:#eaf4fc;border-radius:12px;padding:15px;margin:16px 0;line-height:1.5}
+.notice{border-left:4px solid #d79a27;background:#fff8e7;padding:13px 15px;border-radius:8px;margin:14px 0;color:#634a1a}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pill{padding:6px 10px;border-radius:30px;background:#e8f4ef;color:#086447;font-size:12px;font-weight:700}
+.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.module{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px}.module h3{margin:0 0 6px;font-size:16px}.module p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.module small{display:inline-block;margin-top:12px;color:#72500b;background:#fff2d5;padding:4px 8px;border-radius:20px}
+table{border-collapse:collapse;width:100%;background:#fff}td,th{padding:10px;text-align:left;border-bottom:1px solid var(--line)}th{color:#53677b;font-size:13px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}nav{display:flex;overflow-x:auto;gap:4px;padding:8px}nav h3{display:none}nav button{white-space:nowrap;width:auto}main{padding:15px}}
+</style>
+</head>
+<body>
+<header><div><b>📡 MOBI BILLING</b><div style="font-size:12px;opacity:.85">ISP billing and network operations · A Mobi Hub module</div></div><div><a href="/app">Mobi Hub</a> <a href="/admin">Admin</a></div></header>
+<div class="layout">
+<nav>
+<h3>Workspace</h3>
+<button class="active" data-page="overview">▦ Overview</button>
+<button data-page="customers">👥 Customers / CRM</button>
+<button data-page="plans">📦 Packages & plans</button>
+<button data-page="billing">🧾 Billing & invoices</button>
+<button data-page="payments">💳 Payments</button>
+<button data-page="network">📶 Network / MikroTik</button>
+<button data-page="hotspot">🎟️ Hotspot vouchers</button>
+<button data-page="notifications">🔔 Notifications</button>
+<button data-page="support">🛠️ Support tickets</button>
+<button data-page="inventory">📦 Inventory & technicians</button>
+<button data-page="reports">📊 Reports</button>
+<button data-page="tenants">🏢 ISP tenants</button>
+<button data-page="compliance">⚖️ Kenya compliance</button>
+</nav>
+<main id="content">
+<section id="overview">
+<h1>ISP management workspace</h1><p class="muted">Manage internet customers, subscriptions, collections and network access from one Mobi Hub workspace.</p>
+<div class="pills"><span class="pill">Mobi Hub connected module</span><span class="pill">Kenya-first design</span><span class="pill">Multi-ISP architecture planned</span></div>
+<div class="notice"><b>Development status:</b> This is the first Mobi Billing workspace branch. The navigation and product structure are in place; live billing records, Daraja credentials, MikroTik and RADIUS have not yet been connected. Do not use this screen to collect real customer payments or cut off live internet.</div>
+<div class="grid">
+<div class="card"><span class="label">ISP customers</span><strong>—</strong><span class="muted">Connect customer database</span></div>
+<div class="card"><span class="label">Active subscriptions</span><strong>—</strong><span class="muted">Connect package engine</span></div>
+<div class="card"><span class="label">Today's collections</span><strong>KSh —</strong><span class="muted">Connect payment reconciliation</span></div>
+<div class="card"><span class="label">Routers online</span><strong>—</strong><span class="muted">Connect router monitoring</span></div>
+</div>
+<div class="banner"><b>Recommended first release:</b> customer records → internet plans → invoices → M-Pesa STK Push and Paybill reconciliation → MikroTik / RADIUS subscriber activation and suspension.</div>
+<h2>Product modules</h2><div class="modules">
+<div class="module"><h3>Customer CRM</h3><p>Home, business, hotel and hotspot accounts; contact details, installation location, service status and customer portal.</p><small>Phase 1 foundation</small></div>
+<div class="module"><h3>Packages & subscriptions</h3><p>Speed, price, duration, recurring subscriptions, PPPoE plans, hotspot vouchers and fair-use policy.</p><small>Phase 1 foundation</small></div>
+<div class="module"><h3>Billing & invoices</h3><p>Recurring bills, pro-rata charges, tax configuration, credit notes, receipts and debt tracking.</p><small>Phase 1 foundation</small></div>
+<div class="module"><h3>M-Pesa & collections</h3><p>Daraja STK Push, C2B Paybill/Till callbacks, payment matching, receipts and refunds subject to approval.</p><small>Integration required</small></div>
+<div class="module"><h3>Network automation</h3><p>MikroTik PPPoE and hotspot provisioning, FreeRADIUS authentication, speed profiles and session expiry.</p><small>Network lab required</small></div>
+<div class="module"><h3>Operations</h3><p>SMS, support tickets, technician jobs, stock, installation records, service-level escalation and reports.</p><small>Later phases</small></div>
+</div>
+</section>
+<section id="customers" hidden><h1>Customer management</h1><p class="muted">The customer registry will support home, business, hotel and hotspot subscribers, searchable by name, phone, account number and approved identity reference.</p><div class="notice">Customer database and secure document upload are not connected yet. Collect only the personal information an ISP has a lawful reason to process; do not upload real identity documents into this prototype.</div></section>
+<section id="plans" hidden><h1>Packages & plans</h1><p class="muted">Configure monthly, weekly and daily packages, speed limits, PPPoE profiles, hotspot access and fair-use policies.</p><table><tr><th>Example plan</th><th>Speed</th><th>Price</th><th>Cycle</th><th>Status</th></tr><tr><td>Home Starter</td><td>5 Mbps</td><td>KSh 1,500</td><td>Monthly</td><td>Example only</td></tr><tr><td>Home Plus</td><td>10 Mbps</td><td>KSh 2,500</td><td>Monthly</td><td>Example only</td></tr><tr><td>Home Pro</td><td>20 Mbps</td><td>KSh 4,000</td><td>Monthly</td><td>Example only</td></tr></table></section>
+<section id="billing" hidden><h1>Billing & invoices</h1><p class="muted">Recurring invoices, due dates, pro-rata first bills, configurable VAT, discounts, waivers, credit notes, receipts and outstanding balances.</p><div class="notice">KRA tax treatment and eTIMS integration must be confirmed with a qualified Kenyan tax adviser and KRA-approved integration process before issuing tax invoices.</div></section>
+<section id="payments" hidden><h1>Payments & reconciliation</h1><p class="muted">Planned channels: M-Pesa Daraja STK Push, C2B Paybill/Till, approved B2C refunds, card gateways, bank channels and recorded cash payments.</p><div class="notice">No live Daraja keys or callbacks are configured in this branch. Sandbox testing and Safaricom approval are required before production transactions.</div></section>
+<section id="network" hidden><h1>Network management</h1><p class="muted">MikroTik API integration, FreeRADIUS authentication, PPPoE provisioning, subscriber speed profiles, session expiry, router health and data usage reporting.</p><div class="notice">Router credentials must be stored securely per ISP and never placed in browser code. Network automation needs a controlled test router and a network engineer to validate access rules before live deployment.</div></section>
+<section id="hotspot" hidden><h1>Hotspot vouchers</h1><p class="muted">Bulk voucher generation, validity periods, price lists, printable codes, redemption status and outlet/agent tracking.</p></section>
+<section id="notifications" hidden><h1>SMS, WhatsApp & email</h1><p class="muted">Expiry reminders, payment receipts, suspension notices, ticket updates and business account emails. Africa's Talking or another approved provider can be connected after credentials and templates are configured.</p></section>
+<section id="support" hidden><h1>Support tickets</h1><p class="muted">Customer issue intake, technician assignment, location, status updates, resolution notes and SLA escalation.</p></section>
+<section id="inventory" hidden><h1>Inventory & technicians</h1><p class="muted">Track routers, ONTs, cables and antennas by serial/MAC, assign equipment to subscribers, schedule installations and capture completion evidence.</p></section>
+<section id="reports" hidden><h1>Reports & analytics</h1><p class="muted">Daily collections, churn, active/suspended accounts, revenue by plan, router uptime and exportable operational reports.</p></section>
+<section id="tenants" hidden><h1>ISP tenants & subscriptions</h1><p class="muted">Separate ISP workspaces, each with its own staff, customers, packages, router credentials, payment configuration and reports. Platform super-admin manages tenant plans and subscription status.</p><div class="notice">Multi-tenancy must be enforced in every database query and API endpoint before onboarding separate ISPs. This prototype does not yet isolate tenant data.</div></section>
+<section id="compliance" hidden><h1>Kenya compliance checklist</h1><p class="muted">Plan for Data Protection Act obligations, ODPC registration where applicable, consent and retention controls, access logs, KRA eTIMS integration and CAK reporting requirements. Confirm current obligations with the relevant Kenyan authorities and professional advisers.</p></section>
+</main></div>
+<script>
+const pages=[...document.querySelectorAll('nav button')],sections=[...document.querySelectorAll('main section')];
+pages.forEach(b=>b.addEventListener('click',()=>{pages.forEach(x=>x.classList.toggle('active',x===b));sections.forEach(s=>s.hidden=s.id!==b.dataset.page)}));
+const token=localStorage.getItem('mhp')||localStorage.getItem('mh');
+if(!token){document.querySelector('main').innerHTML='<div class="card"><h1>Sign in required</h1><p class="muted">Sign in to Mobi Hub before opening Mobi Billing.</p><a href="/app">Open Mobi Hub sign in</a></div>';document.querySelector('nav').hidden=true;}
+else fetch('/api/me',{headers:{Authorization:'Bearer '+token}}).then(r=>{if(!r.ok)throw Error();return r.json()}).catch(()=>{document.querySelector('main').innerHTML='<div class="card"><h1>Session expired</h1><p class="muted">Please sign in again to continue.</p><a href="/app">Sign in</a></div>';document.querySelector('nav').hidden=true;});
+</script>
+</body></html>
