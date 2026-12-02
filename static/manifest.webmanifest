@@ -1,7 +1,7 @@
 {
-  "name": "MOBI HUB",
-  "short_name": "MOBI HUB",
-  "description": "MOBI HUB — services, marketplace, bookings, community and more.",
+  "name": "MOBII",
+  "short_name": "MOBII",
+  "description": "MOBII — services, marketplace, bookings, community and more.",
   "start_url": "/global",
   "scope": "/",
   "display": "standalone",
