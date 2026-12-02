@@ -2,7 +2,7 @@
 
 ## Implemented in this change
 - Tenant membership checks on customer, plan, invoice and router APIs.
-- Router credentials accepted only by authenticated ISP administrators/network staff.
+- Router credentials accepted only by authenticated Mobi administrators/network staff.
 - Router passwords encrypted with Fernet; key is read from MOBI_ROUTER_ENCRYPTION_KEY and never stored in the database or returned by an API.
 - Credential audit events record metadata only, never the secret.
 - Router jobs are dry-run only. No live network socket, RouterOS command or RADIUS change is executed.
@@ -27,4 +27,4 @@ Before any production adapter is enabled, a qualified network administrator must
 - Add invoice numbering concurrency guarantees and payment idempotency/reconciliation.
 - Validate customer data retention, privacy notices and lawful basis with the relevant Kenyan professionals/authorities.
 - Validate KRA/eTIMS requirements; this application does not certify tax invoices.
-- Perform independent penetration testing before onboarding external ISPs.
+- Perform independent penetration testing before onboarding external Mobi network customers.
