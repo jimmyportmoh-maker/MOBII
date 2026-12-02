@@ -309,7 +309,7 @@ def video_pack(v,db,u=None):
     likes=db.query(ShortVideoLike).filter_by(video_id=v.id).count()
     comments=db.query(ShortVideoComment).filter_by(video_id=v.id).count()
     liked=bool(u and db.query(ShortVideoLike).filter_by(video_id=v.id,user_id=u.id).first())
-    return {"id":v.id,"creator_id":v.user_id,"creator_name":owner.name if owner else "Mobi creator",
+    return {"id":v.id,"creator_id":v.user_id,"creator_name":owner.name if owner else "MOBII creator",
             "creator_role":owner.role if owner else "creator","caption":v.caption,"video_url":f"/api/superapp/videos/{v.id}/file",
             "likes":likes,"comments":comments,"views":v.views,"liked":liked,"created_at":v.created_at}
 @router.get("/api/superapp/videos")

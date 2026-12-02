@@ -1,4 +1,4 @@
-# Mobi Hub — Global Service Marketplace (Admin Core)
+# MOBII — Global Service Marketplace (Admin Core)
 FastAPI + SQLAlchemy (PostgreSQL in production, SQLite local/offline mode), bcrypt, JWT, role-based access.
 
 ## Run
@@ -9,7 +9,7 @@ FastAPI + SQLAlchemy (PostgreSQL in production, SQLite local/offline mode), bcry
 Open http://localhost:8000 and sign in with ADMIN_EMAIL / ADMIN_PASSWORD. API docs: /docs.
 
 ## Production database and admin configuration
-- Create a PostgreSQL database service for Mobi Hub and set the web service's DATABASE_URL to that database's connection URL.
+- Create a PostgreSQL database service for MOBII and set the web service's DATABASE_URL to that database's connection URL.
 - Set ADMIN_EMAIL to jimmyportmoh@gmail.com.
 - Set ADMIN_PASSWORD to the administrator password in the hosting provider's private environment-variable settings. Do not commit real passwords to Git.
 - Set SECRET_KEY to a long, random secret.
@@ -46,7 +46,7 @@ file encryption at rest, refresh tokens, migrations (Alembic), rate limiting.
 - Product marketplace with seller listings, stock counts, order creation and order history.
 - Appointment requests for service providers, including health, education, hotel, transport and consultation categories.
 - Organization/provider job listings.
-- Safety reporting and a Mobi Rewards points-history foundation.
+- Safety reporting and a MOBII Rewards points-history foundation.
 - Existing chat, stories, service catalogue, provider verification, booking and admin workflows remain available.
 
 ### Important integration status
