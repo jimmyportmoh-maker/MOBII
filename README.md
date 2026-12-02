@@ -25,8 +25,14 @@ For local PostgreSQL, run `docker compose up -d` and configure DATABASE_URL as s
 - Provider verification: document upload to private storage, status workflow, every document view is audit-logged
 - Audit trail on every admin write
 
+## Payments and settlement status
+- MOBII Hub includes a Daraja STK Push flow for marketplace bookings and records the 10% commission / 90% provider allocation after a successful callback.
+- MOBII Billing supports sandbox STK Push for invoices, invoice payment history, and payment callback reconciliation.
+- Both integrations are sandbox-only in this release. Live collection and automatic bank/provider transfers are disabled pending approved merchant onboarding, production credentials, and a compliant settlement arrangement. The commission ledger is an accounting allocation, not a bank transfer.
+- Configure the Daraja sandbox variables in `.env.example` or the hosting provider's private environment settings. Never commit real credentials.
+
 ## Not yet built (next steps)
-M-Pesa Daraja integration (payments table is ready), notification sending (SMS/email/push), offline sync engine
+notification sending (SMS/email/push), offline sync engine
 (SQLite local mode + `synced` flag on bookings are the groundwork), analytics charts, customer/provider web portals,
 file encryption at rest, refresh tokens, migrations (Alembic), rate limiting.
 
