@@ -157,6 +157,9 @@ def refund(rid: int, u: User = Depends(require("finance")), db: Session = Depend
     if not p or p.status != "paid": raise HTTPException(400, "Only paid payments can be refunded")
     p.status = "refunded"; db.commit(); audit(db, u, "refund", "payments", rid); return row(p)
 
+from .billing import router as billing_router
+app.include_router(billing_router)
+
 from .portal import router as portal_router
 app.include_router(portal_router)
 STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
