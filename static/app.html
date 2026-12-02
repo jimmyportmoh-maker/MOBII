@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mobi Hub</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MOBII</title><style>
 :root{--bg:#eaf0f6;--card:#f1f5f9;--ink:#14213d;--mut:#667;--pri:#0b6e4f;--line:#d2dce7}
 @media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#19212b;--ink:#e8edf3;--mut:#9aa7b5;--pri:#2fbf8f;--line:#2a3542}}
 *{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--ink)}
@@ -26,10 +26,10 @@ button{background:var(--pri);color:#fff;border:0;cursor:pointer}
 .customer-form button:hover{background:#1d4ed8}button.d{background:#c0392b}button.l{background:none;color:var(--pri);border:1px solid var(--pri)}
 .t{background:var(--bg);padding:2px 8px;border-radius:10px;font-size:13px;border:1px solid var(--line)}label{display:block;margin:2px 0}
 </style><link rel="manifest" href="/static/manifest.webmanifest"><meta name="theme-color" content="#123f70"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="/static/mobi-icon.svg"></head><body>
-<header><b>MOBI HUB</b><span><a class="t" href="/billing" style="text-decoration:none;padding:7px 10px;margin-right:8px">Mobi Billing</a><a class="t" href="/global" style="text-decoration:none;padding:7px 10px;margin-right:8px">Global Platform</a><span id="who"></span></span></header><section class="brand-intro"><h1>One hub for everyday services</h1><p>MOBI HUB connects customers with service providers in one convenient place. Customers can request services, compare verified providers and manage bookings, while providers can showcase their services and handle customer requests. Payments are arranged directly with the provider after the work is completed.</p></section><div class="w" id="view"></div>
+<header><b>MOBII</b><span><a class="t" href="/billing" style="text-decoration:none;padding:7px 10px;margin-right:8px">MOBII Billing</a><a class="t" href="/global" style="text-decoration:none;padding:7px 10px;margin-right:8px">Global Platform</a><span id="who"></span></span></header><section class="brand-intro"><h1>One hub for everyday services</h1><p>MOBII connects customers with service providers in one convenient place. Customers can request services, compare verified providers and manage bookings, while providers can showcase their services and handle customer requests. Payments are arranged directly with the provider after the work is completed.</p></section><div class="w" id="view"></div>
 <div id="supportWidget" style="position:fixed;right:16px;bottom:16px;z-index:9999">
  <div id="supportPanel" class="c" style="display:none;width:min(340px,calc(100vw - 32px));max-height:70vh;overflow:auto;box-shadow:0 8px 28px #0003">
-  <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:4px 0">MOBI HUB Support</h3><button class="l" onclick="toggleSupport(false)">Close</button></div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:4px 0">MOBII Support</h3><button class="l" onclick="toggleSupport(false)">Close</button></div>
   <p>How can we help? Choose a support topic and contact our team.</p>
   <label for="supportTopic">Support topic</label>
   <select id="supportTopic" style="width:100%">
@@ -52,12 +52,12 @@ async function api(p,m='GET',b,form){let hd={};if(T)hd.Authorization='Bearer '+T
 let r=await fetch('/api/'+p,{method:m,headers:hd,body:form?b:b?JSON.stringify(b):undefined});let d=await r.json().catch(()=>({}));
 if(!r.ok){if(r.status===401&&T){localStorage.removeItem('mhp');T=null;alert('Your session needs refreshing. Please sign in again.');authView();return null}alert(typeof d.detail=='string'?d.detail:(d.detail?'Request could not be completed.':'Please check the information and try again.'));return null}return d}
 function authView(){view.innerHTML=`<div class="auth-shell">
-<div class="auth-card"><span class="auth-mark">WELCOME TO MOBI HUB</span><h2>Sign in</h2><p class="auth-sub">Welcome back. Sign in to manage your services and requests.</p>
+<div class="auth-card"><span class="auth-mark">WELCOME TO MOBII</span><h2>Sign in</h2><p class="auth-sub">Welcome back. Sign in to manage your services and requests.</p>
 <label for="le">Email address</label><input id=le type=email autocomplete=email placeholder="Enter your email">
 <label for="lp">Password</label><input id=lp type=password autocomplete=current-password placeholder="Enter your password">
 <button onclick="login()">Sign in</button></div>
-<div class="auth-divider">NEW TO MOBI HUB?</div>
-<div class="auth-card"><h2>Create your account</h2><p class="auth-sub">Join MOBI HUB as a customer or register your service business as a provider.</p>
+<div class="auth-divider">NEW TO MOBII?</div>
+<div class="auth-card"><h2>Create your account</h2><p class="auth-sub">Join MOBII as a customer or register your service business as a provider.</p>
 <label for="rr">Account type</label><select id=rr onchange="$('bn').style.display=(this.value=='provider'||this.value=='organization')?'':'none'"><option value=customer>I need a service (customer)</option><option value=provider>I offer services (provider)</option><option value=organization>Register an organisation</option></select>
 <label for="rn">Full name</label><input id=rn autocomplete=name placeholder="Enter your full name">
 <label for="re">Email address</label><input id=re type=email autocomplete=email placeholder="Enter your email">
@@ -114,7 +114,7 @@ function customerCard(v){
   x+=`<p><b>${h(v.provider)}</b> marked the work complete. Confirm the agreed amount before paying.</p><p>Provider M-Pesa number: <b>${h(v.provider_phone||'Ask provider to confirm their M-Pesa number')}</b></p>`;
   if(last&&last.status==='paid')x+=`<p><span class=t>Payment confirmed: ${h(last.reference||'M-Pesa')}</span></p>`;
   else if(last&&last.status==='submitted')x+=`<p><span class=t>Send Money code submitted. Waiting for finance verification.</span></p>`;
-  if(!last||last.status==='failed')x+=`<div class=c><h4>Pay securely with M-Pesa STK Push</h4><p>Enter your Safaricom number. A payment prompt will be sent to your phone. MOBI HUB allocates 10% commission and records the remaining 90% for provider payout after confirmed payment.</p><label>Agreed amount (KSh)</label><input id="amt${b.id}" type=number min=1 step=1 placeholder="Agreed amount"><label>Safaricom phone number</label><input id="stkphone${b.id}" type=tel placeholder="0712345678"><button onclick="paySTK(${b.id})">Send M-Pesa STK Push</button></div>`;
+  if(!last||last.status==='failed')x+=`<div class=c><h4>Pay securely with M-Pesa STK Push</h4><p>Enter your Safaricom number. A payment prompt will be sent to your phone. MOBII allocates 10% commission and records the remaining 90% for provider payout after confirmed payment.</p><label>Agreed amount (KSh)</label><input id="amt${b.id}" type=number min=1 step=1 placeholder="Agreed amount"><label>Safaricom phone number</label><input id="stkphone${b.id}" type=tel placeholder="0712345678"><button onclick="paySTK(${b.id})">Send M-Pesa STK Push</button></div>`;
   if(last&&last.status==='pending')x+=`<p><span class=t>STK request sent. Complete the prompt on your phone, then refresh.</span></p>`;
   x+=`<button class=l onclick="customer()">Refresh payment status</button>`;
  }
@@ -152,7 +152,7 @@ async function provider(){
   return;
  }
  if(status==='under_review' && hasId){
-  view.innerHTML=`<div class=c style="text-align:center;padding:28px 16px"><h2>Profile submitted</h2><p>Your provider profile and ID document are waiting for verification by the MOBI HUB team.</p><h3>Current status: Under review</h3><p>You cannot publish services until your profile is approved.</p></div><div class=c><h3>Submitted documents</h3><ul>${docsList}</ul></div>`;
+  view.innerHTML=`<div class=c style="text-align:center;padding:28px 16px"><h2>Profile submitted</h2><p>Your provider profile and ID document are waiting for verification by the MOBII team.</p><h3>Current status: Under review</h3><p>You cannot publish services until your profile is approved.</p></div><div class=c><h3>Submitted documents</h3><ul>${docsList}</ul></div>`;
   return;
  }
  const note=p.verification_note?`<p><b>Admin message:</b> ${h(p.verification_note)}</p>`:'';
@@ -200,9 +200,9 @@ async function dlv(id){if(await api(`escrow/${id}/deliver`,'POST',{}))provider()
 function toggleSupport(force){const panel=$('supportPanel');const show=typeof force==='boolean'?force:panel.style.display==='none';panel.style.display=show?'block':'none';$('supportToggle').style.display=show?'none':'block';}
 function contactSupport(method){
  const topic=$('supportTopic').value;
- const message=encodeURIComponent('MOBI HUB support request: '+topic+'\\nPlease assist me. I can provide my booking ID if needed.');
+ const message=encodeURIComponent('MOBII support request: '+topic+'\\nPlease assist me. I can provide my booking ID if needed.');
  if(method==='whatsapp')window.open('https://wa.me/254181413473?text='+message,'_blank','noopener');
- if(method==='email')window.location.href='mailto:jimmyportmoh@gmail.com?subject='+encodeURIComponent('MOBI HUB Support - '+topic)+'&body='+message;
+ if(method==='email')window.location.href='mailto:jimmyportmoh@gmail.com?subject='+encodeURIComponent('MOBII Support - '+topic)+'&body='+message;
  if(method==='call')window.location.href='tel:+254181413473';
 }
 boot();
