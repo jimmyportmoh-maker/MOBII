@@ -1,90 +1,51 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mobi Billing | ISP Management</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mobi Billing</title>
 <style>
-:root{--bg:#f2f6fa;--panel:#fff;--ink:#172b43;--muted:#64748b;--line:#dce5ee;--green:#087f5b;--blue:#1769aa;--purple:#7250a5}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,Arial,sans-serif}
-header{background:linear-gradient(110deg,#073b35,#0c6b55);color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-header b{font-size:20px}header a{color:#fff;text-decoration:none;border:1px solid #ffffff70;border-radius:8px;padding:8px 12px}
-.layout{display:grid;grid-template-columns:235px minmax(0,1fr);min-height:calc(100vh - 64px)}
-nav{background:#102d3a;color:#e8f1f5;padding:16px 12px}nav h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#a9c2c9;padding:0 10px}
-nav button{width:100%;border:0;background:transparent;color:inherit;text-align:left;padding:10px;border-radius:8px;margin:2px 0;font:inherit;cursor:pointer}
-nav button.active,nav button:hover{background:#1b4c55;color:#fff}
-main{padding:24px;min-width:0;max-width:1500px;width:100%;margin:auto}
-h1{margin:0 0 6px;font-size:27px}h2{margin:0 0 12px;font-size:20px}.muted{color:var(--muted);line-height:1.55}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:13px;margin:18px 0}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px;box-shadow:0 4px 15px #17324b08}
-.card .label{font-size:13px;color:var(--muted)}.card strong{display:block;font-size:25px;margin:6px 0}
-.banner{border:1px solid #c8dced;background:#eaf4fc;border-radius:12px;padding:15px;margin:16px 0;line-height:1.5}
-.notice{border-left:4px solid #d79a27;background:#fff8e7;padding:13px 15px;border-radius:8px;margin:14px 0;color:#634a1a}
-.pills{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pill{padding:6px 10px;border-radius:30px;background:#e8f4ef;color:#086447;font-size:12px;font-weight:700}
-.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
-.module{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px}.module h3{margin:0 0 6px;font-size:16px}.module p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
-.module small{display:inline-block;margin-top:12px;color:#72500b;background:#fff2d5;padding:4px 8px;border-radius:20px}
-table{border-collapse:collapse;width:100%;background:#fff}td,th{padding:10px;text-align:left;border-bottom:1px solid var(--line)}th{color:#53677b;font-size:13px}
-@media(max-width:760px){.layout{grid-template-columns:1fr}nav{display:flex;overflow-x:auto;gap:4px;padding:8px}nav h3{display:none}nav button{white-space:nowrap;width:auto}main{padding:15px}}
-</style>
-</head>
-<body>
-<header><div><b>📡 MOBI BILLING</b><div style="font-size:12px;opacity:.85">ISP billing and network operations · A Mobi Hub module</div></div><div><a href="/app">Mobi Hub</a> <a href="/admin">Admin</a></div></header>
-<div class="layout">
-<nav>
-<h3>Workspace</h3>
-<button class="active" data-page="overview">▦ Overview</button>
-<button data-page="customers">👥 Customers / CRM</button>
-<button data-page="plans">📦 Packages & plans</button>
-<button data-page="billing">🧾 Billing & invoices</button>
-<button data-page="payments">💳 Payments</button>
-<button data-page="network">📶 Network / MikroTik</button>
-<button data-page="hotspot">🎟️ Hotspot vouchers</button>
-<button data-page="notifications">🔔 Notifications</button>
-<button data-page="support">🛠️ Support tickets</button>
-<button data-page="inventory">📦 Inventory & technicians</button>
-<button data-page="reports">📊 Reports</button>
-<button data-page="tenants">🏢 ISP tenants</button>
-<button data-page="compliance">⚖️ Kenya compliance</button>
-</nav>
-<main id="content">
-<section id="overview">
-<h1>ISP management workspace</h1><p class="muted">Manage internet customers, subscriptions, collections and network access from one Mobi Hub workspace.</p>
-<div class="pills"><span class="pill">Mobi Hub connected module</span><span class="pill">Kenya-first design</span><span class="pill">Multi-ISP architecture planned</span></div>
-<div class="notice"><b>Development status:</b> This is the first Mobi Billing workspace branch. The navigation and product structure are in place; live billing records, Daraja credentials, MikroTik and RADIUS have not yet been connected. Do not use this screen to collect real customer payments or cut off live internet.</div>
-<div class="grid">
-<div class="card"><span class="label">ISP customers</span><strong>—</strong><span class="muted">Connect customer database</span></div>
-<div class="card"><span class="label">Active subscriptions</span><strong>—</strong><span class="muted">Connect package engine</span></div>
-<div class="card"><span class="label">Today's collections</span><strong>KSh —</strong><span class="muted">Connect payment reconciliation</span></div>
-<div class="card"><span class="label">Routers online</span><strong>—</strong><span class="muted">Connect router monitoring</span></div>
-</div>
-<div class="banner"><b>Recommended first release:</b> customer records → internet plans → invoices → M-Pesa STK Push and Paybill reconciliation → MikroTik / RADIUS subscriber activation and suspension.</div>
-<h2>Product modules</h2><div class="modules">
-<div class="module"><h3>Customer CRM</h3><p>Home, business, hotel and hotspot accounts; contact details, installation location, service status and customer portal.</p><small>Phase 1 foundation</small></div>
-<div class="module"><h3>Packages & subscriptions</h3><p>Speed, price, duration, recurring subscriptions, PPPoE plans, hotspot vouchers and fair-use policy.</p><small>Phase 1 foundation</small></div>
-<div class="module"><h3>Billing & invoices</h3><p>Recurring bills, pro-rata charges, tax configuration, credit notes, receipts and debt tracking.</p><small>Phase 1 foundation</small></div>
-<div class="module"><h3>M-Pesa & collections</h3><p>Daraja STK Push, C2B Paybill/Till callbacks, payment matching, receipts and refunds subject to approval.</p><small>Integration required</small></div>
-<div class="module"><h3>Network automation</h3><p>MikroTik PPPoE and hotspot provisioning, FreeRADIUS authentication, speed profiles and session expiry.</p><small>Network lab required</small></div>
-<div class="module"><h3>Operations</h3><p>SMS, support tickets, technician jobs, stock, installation records, service-level escalation and reports.</p><small>Later phases</small></div>
-</div>
-</section>
-<section id="customers" hidden><h1>Customer management</h1><p class="muted">The customer registry will support home, business, hotel and hotspot subscribers, searchable by name, phone, account number and approved identity reference.</p><div class="notice">Customer database and secure document upload are not connected yet. Collect only the personal information an ISP has a lawful reason to process; do not upload real identity documents into this prototype.</div></section>
-<section id="plans" hidden><h1>Packages & plans</h1><p class="muted">Configure monthly, weekly and daily packages, speed limits, PPPoE profiles, hotspot access and fair-use policies.</p><table><tr><th>Example plan</th><th>Speed</th><th>Price</th><th>Cycle</th><th>Status</th></tr><tr><td>Home Starter</td><td>5 Mbps</td><td>KSh 1,500</td><td>Monthly</td><td>Example only</td></tr><tr><td>Home Plus</td><td>10 Mbps</td><td>KSh 2,500</td><td>Monthly</td><td>Example only</td></tr><tr><td>Home Pro</td><td>20 Mbps</td><td>KSh 4,000</td><td>Monthly</td><td>Example only</td></tr></table></section>
-<section id="billing" hidden><h1>Billing & invoices</h1><p class="muted">Recurring invoices, due dates, pro-rata first bills, configurable VAT, discounts, waivers, credit notes, receipts and outstanding balances.</p><div class="notice">KRA tax treatment and eTIMS integration must be confirmed with a qualified Kenyan tax adviser and KRA-approved integration process before issuing tax invoices.</div></section>
-<section id="payments" hidden><h1>Payments & reconciliation</h1><p class="muted">Planned channels: M-Pesa Daraja STK Push, C2B Paybill/Till, approved B2C refunds, card gateways, bank channels and recorded cash payments.</p><div class="notice">No live Daraja keys or callbacks are configured in this branch. Sandbox testing and Safaricom approval are required before production transactions.</div></section>
-<section id="network" hidden><h1>Network management</h1><p class="muted">MikroTik API integration, FreeRADIUS authentication, PPPoE provisioning, subscriber speed profiles, session expiry, router health and data usage reporting.</p><div class="notice">Router credentials must be stored securely per ISP and never placed in browser code. Network automation needs a controlled test router and a network engineer to validate access rules before live deployment.</div></section>
-<section id="hotspot" hidden><h1>Hotspot vouchers</h1><p class="muted">Bulk voucher generation, validity periods, price lists, printable codes, redemption status and outlet/agent tracking.</p></section>
-<section id="notifications" hidden><h1>SMS, WhatsApp & email</h1><p class="muted">Expiry reminders, payment receipts, suspension notices, ticket updates and business account emails. Africa's Talking or another approved provider can be connected after credentials and templates are configured.</p></section>
-<section id="support" hidden><h1>Support tickets</h1><p class="muted">Customer issue intake, technician assignment, location, status updates, resolution notes and SLA escalation.</p></section>
-<section id="inventory" hidden><h1>Inventory & technicians</h1><p class="muted">Track routers, ONTs, cables and antennas by serial/MAC, assign equipment to subscribers, schedule installations and capture completion evidence.</p></section>
-<section id="reports" hidden><h1>Reports & analytics</h1><p class="muted">Daily collections, churn, active/suspended accounts, revenue by plan, router uptime and exportable operational reports.</p></section>
-<section id="tenants" hidden><h1>ISP tenants & subscriptions</h1><p class="muted">Separate ISP workspaces, each with its own staff, customers, packages, router credentials, payment configuration and reports. Platform super-admin manages tenant plans and subscription status.</p><div class="notice">Multi-tenancy must be enforced in every database query and API endpoint before onboarding separate ISPs. This prototype does not yet isolate tenant data.</div></section>
-<section id="compliance" hidden><h1>Kenya compliance checklist</h1><p class="muted">Plan for Data Protection Act obligations, ODPC registration where applicable, consent and retention controls, access logs, KRA eTIMS integration and CAK reporting requirements. Confirm current obligations with the relevant Kenyan authorities and professional advisers.</p></section>
+:root{--bg:#f1f5f9;--ink:#14283e;--muted:#64748b;--line:#dbe4ec;--green:#087f5b;--nav:#102d3a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,Arial}header{background:linear-gradient(110deg,#073b35,#0c6b55);color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}header a{color:white;margin-left:12px}.layout{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 60px)}nav{background:var(--nav);padding:12px;color:white}nav button{display:block;width:100%;text-align:left;padding:11px;border:0;border-radius:8px;background:none;color:white;font:inherit;cursor:pointer}nav button.active,nav button:hover{background:#1c5055}main{padding:22px;min-width:0;max-width:1400px;width:100%;margin:auto}h1{margin:0 0 6px}h2{margin:18px 0 8px}.muted{color:var(--muted)}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:15px;margin:12px 0}.row{display:flex;gap:10px;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:170px}input,select{padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;width:100%}button.action{background:var(--green);color:white;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;margin-top:10px}button.secondary{background:#e2e8f0;color:#1e293b}.notice{padding:12px;background:#fff7e6;border-left:4px solid #d69e2e;border-radius:8px;margin:12px 0}table{width:100%;border-collapse:collapse;background:white;margin-top:10px}td,th{padding:9px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}th{color:#526579}section[hidden]{display:none}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat{background:white;padding:14px;border:1px solid var(--line);border-radius:10px}.stat b{display:block;font-size:23px;margin-top:5px}.scroll{overflow:auto}@media(max-width:750px){.layout{grid-template-columns:1fr}nav{display:flex;overflow:auto;gap:4px}nav button{white-space:nowrap;width:auto}main{padding:13px}}
+</style></head><body>
+<header><div><b>📡 MOBI BILLING</b><div>ISP customer, billing and network workspace</div></div><div><a href="/app">Mobi Hub</a><a href="/admin">Admin</a></div></header>
+<div class="layout"><nav id="nav">
+<button class="active" data-page="overview">Overview</button><button data-page="customers">Customers</button><button data-page="plans">Packages & plans</button><button data-page="invoices">Invoices</button><button data-page="routers">Routers</button><button data-page="jobs">Router job queue</button><button data-page="tenants">ISP workspaces</button>
+</nav><main id="main">
+<section id="overview"><h1>Mobi Billing dashboard</h1><p class="muted">Choose an ISP workspace to load its records.</p>
+<div class="card"><div class="row"><div class="field"><label>ISP workspace</label><select id="tenant"><option value="">Loading workspaces…</option></select></div><div><button class="action" id="refresh">Refresh data</button></div></div></div>
+<div class="stats" id="stats"></div><div class="notice"><b>Router safety:</b> Router credentials are encrypted at rest when configured. Device-changing commands remain disabled; jobs are validated and queued in dry-run mode only.</div></section>
+<section id="customers" hidden><h1>Customer records</h1><div class="card"><form id="customerForm"><div class="row"><div class="field"><label>Account number</label><input name="account_no" required></div><div class="field"><label>Customer name</label><input name="name" required></div><div class="field"><label>Phone</label><input name="phone"></div><div class="field"><label>Email</label><input name="email" type="email"></div><div class="field"><label>Service address</label><input name="service_address"></div></div><button class="action">Save customer</button></form></div><div class="scroll"><table><thead><tr><th>Account</th><th>Name</th><th>Phone</th><th>Email</th><th>Address</th><th>Status</th></tr></thead><tbody id="customerRows"></tbody></table></div></section>
+<section id="plans" hidden><h1>Packages & plans</h1><div class="card"><form id="planForm"><div class="row"><div class="field"><label>Plan name</label><input name="name" required></div><div class="field"><label>Speed (Mbps)</label><input name="speed_mbps" type="number" min="1" required></div><div class="field"><label>Price (KES)</label><input name="price" type="number" min="1" step=".01" required></div><div class="field"><label>Billing cycle (days)</label><input name="cycle_days" type="number" min="1" value="30" required></div></div><button class="action">Create plan</button></form></div><div class="scroll"><table><thead><tr><th>Plan</th><th>Speed</th><th>Price</th><th>Cycle days</th><th>Active</th></tr></thead><tbody id="planRows"></tbody></table></div></section>
+<section id="invoices" hidden><h1>Invoices</h1><div class="card"><form id="invoiceForm"><div class="row"><div class="field"><label>Customer</label><select name="customer_id" id="invoiceCustomer" required></select></div><div class="field"><label>Internet plan</label><select name="plan_id" id="invoicePlan" required></select></div><div class="field"><label>Invoice number</label><input name="invoice_no" required></div><div class="field"><label>Tax rate (%)</label><input name="tax_rate" type="number" min="0" max="100" step=".01" value="0"></div><div class="field"><label>Due in days</label><input name="due_in_days" type="number" min="0" value="7"></div></div><button class="action">Generate invoice</button></form></div><div class="scroll"><table><thead><tr><th>Invoice</th><th>Customer ID</th><th>Description</th><th>Subtotal</th><th>Tax</th><th>Total</th><th>Due</th><th>Status</th></tr></thead><tbody id="invoiceRows"></tbody></table></div></section>
+<section id="routers" hidden><h1>Router inventory & credentials</h1><div class="notice">Use only a router you administer. Keep its management interface on a protected management network; do not expose it to the public internet. Credentials are never displayed again after saving.</div><div class="card"><form id="routerForm"><div class="row"><div class="field"><label>Router name</label><input name="name" required></div><div class="field"><label>Management host / IP</label><input name="host" required></div><div class="field"><label>API port</label><input name="api_port" type="number" value="8728" required></div><div class="field"><label>Platform</label><select name="platform"><option value="mikrotik">MikroTik</option><option value="freeradius">FreeRADIUS</option></select></div></div><button class="action">Register router</button></form></div><div class="card"><form id="secretForm"><div class="row"><div class="field"><label>Router</label><select name="router_id" id="secretRouter" required></select></div><div class="field"><label>API username</label><input name="username" autocomplete="off" required></div><div class="field"><label>API password</label><input name="password" type="password" autocomplete="new-password" required></div></div><button class="action">Save encrypted credentials</button></form></div><div class="scroll"><table><thead><tr><th>Name</th><th>Host</th><th>Port</th><th>Platform</th><th>Enabled</th></tr></thead><tbody id="routerRows"></tbody></table></div></section>
+<section id="jobs" hidden><h1>Router automation job queue</h1><div class="card"><form id="jobForm"><div class="row"><div class="field"><label>Router</label><select name="router_id" id="jobRouter" required></select></div><div class="field"><label>Customer (optional)</label><select name="customer_id" id="jobCustomer"><option value="">None</option></select></div><div class="field"><label>Action</label><select name="action"><option value="sync_status">Check subscriber status</option><option value="provision">Prepare provisioning</option><option value="suspend">Prepare suspension</option><option value="restore">Prepare restoration</option><option value="disconnect">Prepare disconnection</option></select></div></div><button class="action">Queue dry-run job</button></form></div><div class="notice">These are dry-run jobs only. No command is sent to the router and no subscriber access is changed.</div><div class="scroll"><table><thead><tr><th>Job</th><th>Router</th><th>Customer</th><th>Action</th><th>Mode</th><th>Status</th><th>Created</th></tr></thead><tbody id="jobRows"></tbody></table></div></section>
+<section id="tenants" hidden><h1>ISP workspaces</h1><p class="muted">Each ISP workspace has separate customer, plan, invoice and router records. Super Admin creates a workspace and assigns its registered owner.</p><div class="card"><form id="tenantForm"><div class="row"><div class="field"><label>ISP name</label><input name="name" required></div><div class="field"><label>Unique slug</label><input name="slug" pattern="[a-z0-9-]+" required></div><div class="field"><label>Owner's registered email</label><input name="owner_email" type="email" required></div><div class="field"><label>Currency</label><input name="currency" value="KES" required></div></div><button class="action">Create ISP workspace (Super Admin)</button></form></div><div class="scroll"><table><thead><tr><th>ID</th><th>Name</th><th>Slug</th><th>Status</th><th>Currency</th></tr></thead><tbody id="tenantRows"></tbody></table></div></section>
 </main></div>
 <script>
-const pages=[...document.querySelectorAll('nav button')],sections=[...document.querySelectorAll('main section')];
-pages.forEach(b=>b.addEventListener('click',()=>{pages.forEach(x=>x.classList.toggle('active',x===b));sections.forEach(s=>s.hidden=s.id!==b.dataset.page)}));
-const token=localStorage.getItem('mhp')||localStorage.getItem('mh');
-if(!token){document.querySelector('main').innerHTML='<div class="card"><h1>Sign in required</h1><p class="muted">Sign in to Mobi Hub before opening Mobi Billing.</p><a href="/app">Open Mobi Hub sign in</a></div>';document.querySelector('nav').hidden=true;}
-else fetch('/api/me',{headers:{Authorization:'Bearer '+token}}).then(r=>{if(!r.ok)throw Error();return r.json()}).catch(()=>{document.querySelector('main').innerHTML='<div class="card"><h1>Session expired</h1><p class="muted">Please sign in again to continue.</p><a href="/app">Sign in</a></div>';document.querySelector('nav').hidden=true;});
-</script>
-</body></html>
+const token=localStorage.getItem('mhp')||localStorage.getItem('mh');let tenantId='',customers=[],plans=[],routers=[];
+const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function show(msg){alert(msg)}
+async function api(path,method='GET',body){const r=await fetch('/api/billing'+path,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({detail:'Unexpected server response'}));if(!r.ok)throw Error(d.detail||'Request failed');return d}
+function formData(form){return Object.fromEntries(new FormData(form).entries())}
+function nav(){document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.page)})}
+async function loadTenants(){const ts=await api('/tenants');$('tenant').innerHTML=ts.map(t=>'<option value="'+t.id+'">'+esc(t.name)+' ('+esc(t.slug)+')</option>').join('')||'<option value="">No ISP workspaces</option>';if(ts.length){tenantId=String(ts[0].id);$('tenant').value=tenantId;await loadAll()}$('tenant').onchange=async()=>{tenantId=$('tenant').value;await loadAll()};$('tenantRows').innerHTML=ts.map(t=>'<tr><td>'+t.id+'</td><td>'+esc(t.name)+'</td><td>'+esc(t.slug)+'</td><td>'+esc(t.status)+'</td><td>'+esc(t.currency)+'</td></tr>').join('')}
+async function loadAll(){if(!tenantId)return;const q='?tenant_id='+encodeURIComponent(tenantId);[customers,plans,routers]=await Promise.all([api('/customers'+q),api('/plans'+q),api('/routers'+q)]);const [inv,jobs,sum]=await Promise.all([api('/invoices'+q),api('/router-jobs'+q),api('/summary'+q)]);
+$('customerRows').innerHTML=customers.map(x=>'<tr><td>'+esc(x.account_no)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.phone)+'</td><td>'+esc(x.email)+'</td><td>'+esc(x.service_address)+'</td><td>'+esc(x.status)+'</td></tr>').join('');
+$('planRows').innerHTML=plans.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+x.speed_mbps+' Mbps</td><td>KSh '+esc(x.price)+'</td><td>'+x.cycle_days+'</td><td>'+x.active+'</td></tr>').join('');
+$('invoiceRows').innerHTML=inv.map(x=>'<tr><td>'+esc(x.invoice_no)+'</td><td>'+x.customer_id+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.subtotal)+'</td><td>'+esc(x.tax_amount)+'</td><td>'+esc(x.total)+'</td><td>'+esc(x.due_at.slice(0,10))+'</td><td>'+esc(x.status)+'</td></tr>').join('');
+$('routerRows').innerHTML=routers.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.host)+'</td><td>'+x.api_port+'</td><td>'+esc(x.platform)+'</td><td>'+x.enabled+'</td></tr>').join('');
+$('jobRows').innerHTML=jobs.map(x=>'<tr><td>'+x.id+'</td><td>'+x.router_id+'</td><td>'+esc(x.customer_id||'—')+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.mode)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.created_at.slice(0,16))+'</td></tr>').join('');
+$('invoiceCustomer').innerHTML=customers.map(x=>'<option value="'+x.id+'">'+esc(x.account_no)+' — '+esc(x.name)+'</option>').join('');
+$('jobCustomer').innerHTML='<option value="">None</option>'+customers.map(x=>'<option value="'+x.id+'">'+esc(x.account_no)+' — '+esc(x.name)+'</option>').join('');
+$('invoicePlan').innerHTML=plans.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' · '+x.speed_mbps+' Mbps · KSh '+esc(x.price)+'</option>').join('');
+const routerOpts=routers.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' · '+esc(x.host)+'</option>').join('');$('secretRouter').innerHTML=routerOpts;$('jobRouter').innerHTML=routerOpts;
+$('stats').innerHTML=[['Customers',sum.customers],['Active plans',sum.plans],['Invoices',sum.invoices],['Unpaid total','KSh '+sum.unpaid_total],['Routers',sum.routers],['Queued jobs',sum.queued_router_jobs]].map(x=>'<div class="stat">'+x[0]+'<b>'+esc(x[1])+'</b></div>').join('')}
+async function submit(id,fn){$(id).onsubmit=async e=>{e.preventDefault();try{await fn(formData(e.target));e.target.reset();await loadAll();show('Saved successfully')}catch(err){show(err.message)}}}
+async function start(){if(!token){location.href='/app';return}try{await fetch('/api/me',{headers:{Authorization:'Bearer '+token}}).then(r=>{if(!r.ok)throw Error();return r.json()});nav();await loadTenants();$('refresh').onclick=loadAll;
+await submit('customerForm',d=>api('/customers?tenant_id='+tenantId,'POST',d));
+await submit('planForm',d=>api('/plans?tenant_id='+tenantId,'POST',{...d,speed_mbps:+d.speed_mbps,price:+d.price,cycle_days:+d.cycle_days}));
+await submit('invoiceForm',d=>api('/invoices?tenant_id='+tenantId,'POST',{...d,customer_id:+d.customer_id,plan_id:+d.plan_id,tax_rate:+d.tax_rate,due_in_days:+d.due_in_days}));
+await submit('routerForm',d=>api('/routers?tenant_id='+tenantId,'POST',{...d,api_port:+d.api_port}));
+await submit('secretForm',d=>api('/router-credentials?tenant_id='+tenantId,'POST',{...d,router_id:+d.router_id}));
+await submit('jobForm',d=>api('/router-jobs?tenant_id='+tenantId,'POST',{...d,router_id:+d.router_id,customer_id:d.customer_id?+d.customer_id:null}));
+$('tenantForm').onsubmit=async e=>{e.preventDefault();try{const d=formData(e.target);d.currency=d.currency||'KES';await api('/tenants','POST',d);e.target.reset();await loadTenants();show('ISP workspace created')}catch(err){show(err.message)}};
+}catch(e){show('Could not load Mobi Billing: '+e.message);}}
+start();
+</script></body></html>

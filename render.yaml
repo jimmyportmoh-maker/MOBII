@@ -11,6 +11,8 @@ services:
         sync: false
       - key: SECRET_KEY
         generateValue: true
+      - key: MOBI_ROUTER_ENCRYPTION_KEY
+        sync: false
       - key: ADMIN_EMAIL
         value: jimmyportmoh@gmail.com
       - key: ADMIN_PASSWORD
