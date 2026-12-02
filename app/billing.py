@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, HTTPException, Header
 from pydantic import BaseModel, Field
 from .db import Base, engine, get_db
-from .models import User, AuditLog
+from .models import User, AuditLog, Escrow
 from .security import current_user
 
 router = APIRouter(prefix="/api/billing", tags=["MOBII Billing"])
@@ -342,4 +342,54 @@ def billing_summary(tenant_id: int, user: User = Depends(current_user), db: Sess
         "routers": db.query(ISPRouter).filter_by(tenant_id=tenant_id).count(),
         "queued_router_jobs": db.query(RouterJob).filter_by(tenant_id=tenant_id, status="awaiting_adapter").count(),
         "live_router_execution_enabled": False
+    }
+
+
+@router.get("/hub-commissions")
+def hub_commissions(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Read-only MOBII Hub commission ledger; finance and super-admin only."""
+    if user.role not in ("super", "finance"):
+        raise HTTPException(403, "Only Finance or Super Admin can view MOBII Hub commission records")
+    rows = db.query(Escrow).order_by(Escrow.id.desc()).limit(500).all()
+    earning_states = {"funded", "delivered", "approved", "disputed", "released"}
+    items = []
+    gross_total = Decimal("0.00")
+    commission_total = Decimal("0.00")
+    provider_due_total = Decimal("0.00")
+    provider_paid_total = Decimal("0.00")
+    for escrow in rows:
+        gross = money(escrow.amount or 0)
+        commission = money(escrow.commission_amount or 0)
+        provider_amount = money(escrow.payout_amount or 0)
+        if escrow.status in earning_states:
+            gross_total += gross
+            commission_total += commission
+        if escrow.status in {"funded", "delivered", "approved", "disputed"}:
+            provider_due_total += provider_amount
+        if escrow.status == "released":
+            provider_paid_total += provider_amount
+        items.append({
+            "escrow_id": escrow.id,
+            "booking_id": escrow.booking_id,
+            "gross_amount": str(gross),
+            "commission_pct": str(escrow.commission_pct or 10),
+            "commission_amount": str(commission),
+            "provider_amount": str(provider_amount),
+            "currency": escrow.currency or "KES",
+            "status": escrow.status,
+            "mpesa_reference": escrow.customer_ref or "",
+            "provider_payout_reference": escrow.payout_ref or "",
+            "created_at": escrow.created_at.isoformat() if escrow.created_at else None,
+        })
+    return {
+        "commission_rate_pct": 10,
+        "totals": {
+            "gross_collected_kes": str(money(gross_total)),
+            "commission_allocated_kes": str(money(commission_total)),
+            "provider_due_kes": str(money(provider_due_total)),
+            "provider_paid_kes": str(money(provider_paid_total)),
+        },
+        "items": items,
+        "live_bank_transfers_enabled": False,
+        "note": "Commission figures are ledger allocations only. No automatic transfer to a bank account is performed.",
     }
