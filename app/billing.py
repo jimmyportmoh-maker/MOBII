@@ -94,7 +94,6 @@ class RouterJob(Base):
     detail = Column(Text, default="")
     created_at = Column(DateTime, default=datetime.utcnow)
 
-Base.metadata.create_all(engine)
 
 def money(value):
     return Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -295,7 +294,6 @@ class RouterSecret(Base):
     encrypted_password = Column(Text, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-Base.metadata.create_all(engine)
 
 def _fernet():
     key = os.getenv("MOBI_ROUTER_ENCRYPTION_KEY", "")
