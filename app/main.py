@@ -23,7 +23,7 @@ with engine.begin() as conn:
     if "profile_photo_filename" not in existing:
         conn.execute(text("ALTER TABLE providers ADD COLUMN profile_photo_filename VARCHAR(300) DEFAULT ''"))
 with SessionLocal() as _s: seed(_s)
-app = FastAPI(title="Mobi Hub")
+app = FastAPI(title="MOBII")
 app.include_router(superapp_router)
 
 # resource -> (model, roles allowed, writable fields, creatable)
