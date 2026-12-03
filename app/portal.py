@@ -74,7 +74,7 @@ def prov(db, u):
     p = db.query(ProviderProfile).filter_by(user_id=u.id).first()
     if not p: raise HTTPException(403, "Providers only")
     return p
-GENERAL_REQUEST_MARKER = "[[MOBII_GENERAL_REQUEST]]\\n"
+GENERAL_REQUEST_MARKER = "[[MOBII_GENERAL_REQUEST]]:"
 
 
 def is_general_request(booking):
