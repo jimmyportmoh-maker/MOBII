@@ -18,6 +18,14 @@ DOC_TYPES = ["National ID", "Passport", "Selfie with ID", "Business registration
 ALLOWED, MAXB = {".pdf", ".jpg", ".jpeg", ".png"}, 8 * 1024 * 1024
 PROFILE_MAXB = 100 * 1024 * 1024
 SERVICE_PHOTO_MAXB = 100 * 1024 * 1024
+class UserProfilePhoto(Base):
+    __tablename__="mobi_user_profile_photos"
+    id=Column(Integer,primary_key=True)
+    user_id=Column(Integer,ForeignKey("users.id"),unique=True,index=True)
+    stored_path=Column(String(400),default="")
+    filename=Column(String(255),default="")
+    updated_at=Column(DateTime,default=datetime.utcnow,onupdate=datetime.utcnow)
+
 class SocialPhotoPost(Base):
     __tablename__="mobi_social_photo_posts"
     id=Column(Integer,primary_key=True)
@@ -96,7 +104,49 @@ def view(db, b):
             "payments": [row(x) for x in payments]}
 
 @router.get("/api/me")
-def me(u: User = Depends(current_user)): return {"id": u.id, "name": u.name, "email": u.email, "role": u.role}
+def me(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    photo = db.query(UserProfilePhoto).filter_by(user_id=u.id).first()
+    return {"id": u.id, "name": u.name, "email": u.email, "role": u.role,
+            "profile_photo_url": f"/api/user-photos/{u.id}" if photo and photo.stored_path else ""}
+
+@router.post("/api/me/profile-photo")
+def upload_user_profile_photo(file: UploadFile = File(...), u: User = Depends(current_user), db: Session = Depends(get_db)):
+    if u.role not in {"customer", "provider"}:
+        raise HTTPException(403, "Profile photos are available for customer and provider accounts.")
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in {".jpg", ".jpeg", ".png"}:
+        raise HTTPException(400, "Profile photos must be JPG or PNG.")
+    data = file.file.read(10 * 1024 * 1024 + 1)
+    if len(data) > 10 * 1024 * 1024:
+        raise HTTPException(400, "Profile photo must be 10 MB or smaller.")
+    if not data:
+        raise HTTPException(400, "The selected photo is empty.")
+    stored = uuid.uuid4().hex + ext
+    with open(os.path.join(UPLOADS, stored), "wb") as f:
+        f.write(data)
+    photo = db.query(UserProfilePhoto).filter_by(user_id=u.id).first()
+    old_path = photo.stored_path if photo else ""
+    if not photo:
+        photo = UserProfilePhoto(user_id=u.id)
+        db.add(photo)
+    photo.stored_path = stored
+    photo.filename = os.path.basename(file.filename or "profile-photo")
+    db.commit()
+    if old_path:
+        try: os.remove(os.path.join(UPLOADS, old_path))
+        except OSError: pass
+    return {"ok": True, "photo_url": f"/api/user-photos/{u.id}"}
+
+@router.get("/api/user-photos/{user_id}")
+def user_profile_photo(user_id: int, db: Session = Depends(get_db)):
+    user = db.get(User, user_id)
+    photo = db.query(UserProfilePhoto).filter_by(user_id=user_id).first()
+    if not user or user.status != "active" or not photo or not photo.stored_path:
+        raise HTTPException(404, "Profile photo not found.")
+    path = os.path.join(UPLOADS, photo.stored_path)
+    if not os.path.isfile(path):
+        raise HTTPException(404, "Profile photo is unavailable.")
+    return FileResponse(path, filename=photo.filename or "profile-photo")
 @router.get("/api/services")
 def services(db: Session = Depends(get_db)):
     items = db.query(Service).filter_by(active=True).all()
@@ -272,7 +322,7 @@ def providers(service_id: int | None = None, u: User = Depends(current_user), db
         avg = round(sum(r.rating for r in ratings) / len(ratings), 2) if ratings else 0
         out.append({"id": p.id, "business_name": p.business_name, "service_area": p.service_area,
                     "address": p.address, "description": description,
-                    "photo_id": photo_id, "rating": avg, "rating_count": len(ratings)})
+                    "photo_id": photo_id, "profile_photo_url": f"/api/provider-photos/{p.id}" if p.profile_photo_path else "", "rating": avg, "rating_count": len(ratings)})
     out.sort(key=lambda x: (x["rating_count"] > 0, x["rating"], x["rating_count"]), reverse=True)
     return out
 
