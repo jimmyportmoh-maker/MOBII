@@ -139,16 +139,16 @@ async function paySTK(id){
 }
 // ---------- provider
 async function provider(){
- let [d,sv]=await Promise.all([api('provider/me'),api('services')]);
+ let d=await api('provider/me');
  if(!d)return;
  const p=d.profile, docs=d.docs||[], offers=d.offers||[], status=p.verification_status;
- const registered=(p.service_ids||'').split(',').filter(Boolean); const chosenService=registered.find(id=>sv.some(x=>String(x.id)===id))||(sv[0]?String(sv[0].id):'');
+ 
  const hasId=docs.some(x=>['National ID','Passport'].includes(x.doc_type));
  const docsList=docs.map(x=>'<li>'+h(x.doc_type)+' – '+h(x.filename)+'</li>').join('')||'<li>No documents uploaded yet</li>';
  if(status==='approved'){
   const details=d.provider_details||{};
   view.innerHTML=`<div class=c><h2>Provider dashboard</h2><span class=t>Verified provider</span><div style="display:flex;align-items:center;gap:14px;margin:12px 0">${d.profile_photo_url?`<img src="${h(d.profile_photo_url)}" alt="Your profile picture" style="width:88px;height:88px;border-radius:50%;object-fit:cover">`:`<div style="width:88px;height:88px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:30px">👤</div>`}<div><b>Provider profile picture</b><br><input id="profilePhoto" type=file accept=".jpg,.jpeg,.png"><button class=l onclick="uploadProfilePhoto(this)">Upload photo</button><small>JPG/PNG · max 100 MB</small></div></div><h3>${h(p.business_name)}</h3><p><b>Contact person:</b> ${h(details.name)}</p><p><b>Email:</b> ${h(details.email)}</p><p><b>Phone:</b> ${h(details.phone)}</p><p><b>Address:</b> ${h(p.address)}</p><p><b>Service area:</b> ${h(p.service_area)}</p></div>
-  <div class=c><h3>Publish a service</h3><p>Your service category is selected automatically from your registered service profile.</p><input id=offerService type=hidden value="${chosenService}"><label>Describe what you offer</label><textarea id=offerDescription rows=4 style="width:100%" placeholder="Describe your work, experience and service area"></textarea><label>Service photo (JPG or PNG, up to 100 MB)</label><input id=offerPhoto type=file accept=".jpg,.jpeg,.png"><button id=publishBtn onclick="publishService()">Publish service</button></div>
+  <div class=c><h3>Publish a service</h3><p>Enter the service name and describe what you offer. No category selection is needed.</p><label>What service do you provide?</label><input id=offerName maxlength=200 placeholder="e.g. Plumbing, Graphic Design, Home Cleaning"><label>Describe what you offer</label><textarea id=offerDescription rows=4 style="width:100%" placeholder="Describe your work, experience and service area"></textarea><label>Service photo (JPG or PNG, up to 100 MB)</label><input id=offerPhoto type=file accept=".jpg,.jpeg,.png"><button id=publishBtn onclick="publishService()">Publish service</button></div>
   <h3>Your published services</h3>${offers.map(o=>`<div class=c><b>${h(o.service)}</b><p>${h(o.description)}</p><img src="/api/service-photos/${o.id}" alt="Service photo" style="max-width:240px;max-height:180px;object-fit:cover;border-radius:8px"></div>`).join('')||'<p>No services published yet.</p>'}
   <h3>Service requests and jobs</h3>${d.jobs.map(job).join('')||'<div class=c>No requests yet. New customer requests will appear here.</div>'}`;
   return;
@@ -184,14 +184,14 @@ async function save(){
 }
 async function compressProviderImage(file){if(!file||!file.type.startsWith('image/'))return file;try{const bitmap=await createImageBitmap(file);const max=1800,scale=Math.min(1,max/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));if(!blob||blob.size>=file.size)return file;return new File([blob],(file.name||'photo').replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});}catch(_){return file;}}
 async function publishService(){
- const btn=$('publishBtn'), file=$('offerPhoto')?.files?.[0], serviceId=$('offerService')?.value;
- if(!serviceId){await provider();return;}
+ const btn=$('publishBtn'), file=$('offerPhoto')?.files?.[0], serviceName=$('offerName')?.value.trim();
+ if(!serviceName||serviceName.length<3){alert('Enter the name of the service you provide.');return;}
  if(!file){await provider();return;}
  if(file.size>100*1024*1024){await provider();return;}
  const description=$('offerDescription').value.trim();
  if(description.length<20){await provider();return;}
  if(btn){btn.disabled=true;btn.textContent='Publishing photo…';}
- const form=new FormData();form.append('service_id',serviceId);form.append('description',description);form.append('file',await compressProviderImage(file));
+ const form=new FormData();form.append('service_name',serviceName);form.append('description',description);form.append('file',await compressProviderImage(file));
  const result=await api('provider/services','POST',form,true);
  if(result){await provider();}else if(btn){btn.disabled=false;btn.textContent='Publish service';}
 }
