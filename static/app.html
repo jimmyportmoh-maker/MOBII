@@ -87,25 +87,27 @@ async function chatWith(id){let msgs=await api('social/messages/'+id);window.cha
 async function sendChat(){let d=await api('social/messages','POST',{recipient_id:window.chatRecipient,body:chatbody.value});if(d)chatWith(window.chatRecipient);}
 
 // ---------- customer
-async function customer(){
- const [sv,my]=await Promise.all([api('services'),api('bookings/mine')]);
- view.innerHTML=`<div class="c customer-form"><h3>Request a service</h3><p>Choose what you need and describe the work. You will select a provider from your dashboard. No payment is required when submitting a request.</p>
- <label>Service</label><select id=sv><option value="">Choose a service…</option>${serviceOptions(sv)}</select><small>${sv.length} available services in the catalogue</small>
+async function customer(focusLatest=false){
+ const my=await api('bookings/mine');
+ view.innerHTML=`<div class="c customer-form"><h3>Request a service</h3><p>Describe the work you need. MOBII will show available verified providers immediately after you submit. No payment is required when submitting a request.</p>
+ <label>Describe the service you need</label><textarea id=nt rows=4 style="width:100%" placeholder="Explain the work, your location, when you need it and any important details"></textarea>
  <label>Preferred date and time (optional)</label><input id=dt type=datetime-local>
- <label>Describe what you need</label><textarea id=nt rows=3 style="width:100%" placeholder="Explain the work, location and any important details"></textarea><button onclick="book()">Submit service request</button></div>
- <h3>My service requests</h3>${my.map(customerCard).join('')||'<p>No requests yet.</p>'}`;
+ <button onclick="book()">Find providers</button></div>
+ <h3>My service requests and providers</h3>${my.map(customerCard).join('')||'<p>No requests yet.</p>'}`;
+ if(focusLatest){const latest=my.find(x=>x.booking.status==='requested'&&!x.booking.provider_id);if(latest){const target=document.getElementById('request-'+latest.booking.id);if(target)target.scrollIntoView({behavior:'smooth',block:'start'});}}
 }
 async function book(){
- if(!sv.value)return alert('Choose a service first.');
- const d=await api('bookings','POST',{service_id:+sv.value,scheduled_at:dt.value,notes:nt.value});
- if(d){alert('Request submitted. Choose a provider from your dashboard.');customer();}
+ const description=nt.value.trim();
+ if(description.length<5)return alert('Please describe the service you need.');
+ const d=await api('bookings','POST',{scheduled_at:dt.value,notes:description});
+ if(d){await customer(true);const latest=document.querySelector('.customer-form');if(latest)latest.insertAdjacentHTML('beforeend','<p class="t">Request submitted. Choose a verified provider below.</p>');}
 }
 function customerCard(v){
  const b=v.booking, pays=v.payments||[], last=pays[0], status=ST[b.status]||b.status;
- let x=`<div class=c><b>Request #${b.id}: ${h(v.service)}</b><p><span class=t>${h(status)}</span></p><p><b>Your request:</b> ${h(b.notes)}</p><p><b>Preferred time:</b> ${h(b.scheduled_at||'Flexible')}</p>`;
+ let x=`<div class=c id="request-${b.id}"><b>Request #${b.id}: ${h(v.service)}</b><p><span class=t>${h(status)}</span></p><p><b>Your request:</b> ${h(b.notes)}</p><p><b>Preferred time:</b> ${h(b.scheduled_at||'Flexible')}</p>`;
  if(b.status==='requested'&&!b.provider_id){
   const ps=v.available_providers||[];
-  x+=`<h4>Available providers</h4>${ps.length?ps.map(p=>`<div class=c>${p.profile_photo_url?`<img src="${h(p.profile_photo_url)}" alt="Provider profile picture" style="width:76px;height:76px;border-radius:50%;object-fit:cover;float:right">`:``}<b>${h(p.business_name)}</b><br>${h(p.service_area)}<br><span class=t>${p.rating_count?`★ ${p.rating} (${p.rating_count} reviews)`:'New provider – no reviews yet'}</span><p>${h(p.description)}</p><button onclick="chooseProvider(${b.id},${p.id})">Select this provider</button></div>`).join(''):'<p>No verified provider has published this service yet. Check again later.</p>'}`;
+  x+=`<h4>Available providers</h4>${ps.length?ps.map(p=>`<div class=c>${p.profile_photo_url?`<img src="${h(p.profile_photo_url)}" alt="Provider profile picture" style="width:76px;height:76px;border-radius:50%;object-fit:cover;float:right">`:``}<b>${h(p.business_name)}</b><br>${h(p.service_area)}<br><span class=t>${p.rating_count?`★ ${p.rating} (${p.rating_count} reviews)`:'New provider – no reviews yet'}</span><p>${h(p.description)}</p><button onclick="chooseProvider(${b.id},${p.id})">Select this provider</button></div>`).join(''):'<p>No verified provider is available yet. Check again later.</p>'}`;
  }else if(b.status==='provider_selected'){
   x+=`<p>Request sent to <b>${h(v.provider)}</b>. Waiting for the provider to confirm availability.</p>`;
  }else if(b.status==='confirmed'){
