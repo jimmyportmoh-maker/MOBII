@@ -190,12 +190,26 @@ def service_photo(offer_id: int, db: Session = Depends(get_db)):
     return FileResponse(path, filename=offer.photo_filename)
 
 @router.post("/api/provider/services")
-def provider_service(service_id: int = Form(...), description: str = Form(...), file: UploadFile = File(...),
+def provider_service(description: str = Form(...), file: UploadFile = File(...),
+                     service_name: str = Form(""), service_id: int | None = Form(None),
                      u: User = Depends(current_user), db: Session = Depends(get_db)):
     p = prov(db, u)
     if p.verification_status != "approved": raise HTTPException(403, "Your provider profile must be approved before you can publish services.")
-    s = db.get(Service, service_id)
-    if not s or not s.active: raise HTTPException(404, "Choose an active catalogue service.")
+    title = service_name.strip()
+    if service_id is None:
+        if len(title) < 3: raise HTTPException(400, "Enter the name of the service you offer.")
+        if len(title) > 200: raise HTTPException(400, "Service name must be 200 characters or fewer.")
+        s = db.query(Service).filter(Service.active == True, Service.name.ilike(title)).first()
+        if not s:
+            s = Service(category_id=None, name=title, description=description.strip(),
+                        provider_type="individual", booking_method="appointment",
+                        location_type="physical", price_type="quotation", price=0,
+                        currency="KES", commission_pct=10, active=True)
+            db.add(s)
+            db.flush()
+    else:
+        s = db.get(Service, service_id)
+        if not s or not s.active: raise HTTPException(404, "This service is unavailable.")
     if len(description.strip()) < 20: raise HTTPException(400, "Describe your service in at least 20 characters.")
     ext = os.path.splitext(file.filename or "")[1].lower()
     if ext not in {".jpg", ".jpeg", ".png"}: raise HTTPException(400, "Service photos must be JPG or PNG.")
@@ -216,7 +230,7 @@ def provider_service(service_id: int = Form(...), description: str = Form(...), 
     ids = {x for x in (p.service_ids or "").split(",") if x}
     ids.add(str(s.id)); p.service_ids = ",".join(sorted(ids, key=int))
     db.commit()
-    return {"ok": True, "service_id": s.id}
+    return {"ok": True, "service_id": s.id, "service_name": s.name}
 
 @router.post("/api/provider/documents")
 def upload_doc(doc_type: str = Form(...), expires_on: str = Form(""), file: UploadFile = File(...),
