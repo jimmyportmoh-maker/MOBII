@@ -74,12 +74,24 @@ def prov(db, u):
     p = db.query(ProviderProfile).filter_by(user_id=u.id).first()
     if not p: raise HTTPException(403, "Providers only")
     return p
+GENERAL_REQUEST_MARKER = "[[MOBII_GENERAL_REQUEST]]\\n"
+
+
+def is_general_request(booking):
+    return (booking.notes or "").startswith(GENERAL_REQUEST_MARKER)
+
+
 def view(db, b):
     e = db.query(Escrow).filter_by(booking_id=b.id).first(); s = db.get(Service, b.service_id)
     p = db.get(ProviderProfile, b.provider_id) if b.provider_id else None
     pu = db.get(User, p.user_id) if p else None
     payments = db.query(Payment).filter_by(booking_id=b.id).order_by(Payment.id.desc()).all()
-    return {"booking": row(b), "escrow": row(e) if e else None, "service": s.name if s else "",
+    booking_data = row(b)
+    general = is_general_request(b)
+    if general:
+        booking_data["notes"] = (b.notes or "")[len(GENERAL_REQUEST_MARKER):]
+    return {"booking": booking_data, "escrow": row(e) if e else None,
+            "service": "General service request" if general else (s.name if s else ""),
             "provider": p.business_name if p else "", "provider_phone": (p.payout_info or pu.phone or "") if p and b.status == "completed" else "",
             "payments": [row(x) for x in payments]}
 
@@ -222,34 +234,52 @@ def upload_doc(doc_type: str = Form(...), expires_on: str = Form(""), file: Uplo
 
 # ---- Customer
 @router.get("/api/providers")
-def providers(service_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)):
+def providers(service_id: int | None = None, u: User = Depends(current_user), db: Session = Depends(get_db),
+              general: bool = False):
     out = []
     for p in db.query(ProviderProfile).filter_by(verification_status="approved"):
         usr = db.get(User, p.user_id)
-        if usr and usr.status == "active" and str(service_id) in (p.service_ids or "").split(","):
+        if not usr or usr.status != "active":
+            continue
+        if general:
+            offers = db.query(ProviderServiceOffer).filter_by(provider_id=p.id).all()
+            if not offers:
+                continue
+            description = " · ".join(dict.fromkeys(o.description for o in offers if o.description))
+            photo_id = offers[0].id
+        else:
+            if service_id is None or str(service_id) not in (p.service_ids or "").split(","):
+                continue
             offer = db.query(ProviderServiceOffer).filter_by(provider_id=p.id, service_id=service_id).first()
-            ratings = db.query(Review).join(Booking, Review.booking_id == Booking.id).filter(
-                Booking.provider_id == p.id, Review.hidden == False).all()
-            avg = round(sum(r.rating for r in ratings) / len(ratings), 2) if ratings else 0
-            out.append({"id": p.id, "business_name": p.business_name, "service_area": p.service_area,
-                        "address": p.address, "description": offer.description if offer else "",
-                        "photo_id": offer.id if offer else None, "rating": avg, "rating_count": len(ratings)})
+            description = offer.description if offer else ""
+            photo_id = offer.id if offer else None
+        ratings = db.query(Review).join(Booking, Review.booking_id == Booking.id).filter(
+            Booking.provider_id == p.id, Review.hidden == False).all()
+        avg = round(sum(r.rating for r in ratings) / len(ratings), 2) if ratings else 0
+        out.append({"id": p.id, "business_name": p.business_name, "service_area": p.service_area,
+                    "address": p.address, "description": description,
+                    "photo_id": photo_id, "rating": avg, "rating_count": len(ratings)})
     out.sort(key=lambda x: (x["rating_count"] > 0, x["rating"], x["rating_count"]), reverse=True)
     return out
 
 class NewBooking(BaseModel):
-    service_id: int
+    service_id: int | None = None
     scheduled_at: str = ""
     notes: str = ""
 
 @router.post("/api/bookings")
 def book(b: NewBooking, u: User = Depends(current_user), db: Session = Depends(get_db)):
     if u.role != "customer": raise HTTPException(403, "Customers only")
-    s = db.get(Service, b.service_id)
-    if not s or not s.active: raise HTTPException(404, "Service unavailable")
-    if len(b.notes.strip()) < 5: raise HTTPException(400, "Please describe what service you need.")
+    general_request = b.service_id is None
+    if general_request:
+        s = db.query(Service).filter_by(active=True).order_by(Service.id.asc()).first()
+    else:
+        s = db.get(Service, b.service_id)
+    if not s or not s.active: raise HTTPException(503, "The service catalogue is currently unavailable. Please try again later.")
+    if len(b.notes.strip()) < 5: raise HTTPException(400, "Please describe the service you need.")
+    saved_notes = (GENERAL_REQUEST_MARKER if general_request else "") + b.notes.strip()
     o = Booking(customer_id=u.id, provider_id=None, service_id=s.id, scheduled_at=b.scheduled_at,
-                notes=b.notes.strip(), status="requested")
+                notes=saved_notes, status="requested")
     db.add(o); db.commit(); db.refresh(o)
     return view(db, o)
 
@@ -259,7 +289,7 @@ def mine(u: User = Depends(current_user), db: Session = Depends(get_db)):
     for b in db.query(Booking).filter_by(customer_id=u.id).order_by(Booking.id.desc()).all():
         item = view(db, b)
         if b.status == "requested" and not b.provider_id:
-            item["available_providers"] = providers(b.service_id, u, db)
+            item["available_providers"] = providers(None, u, db, general=True) if is_general_request(b) else providers(b.service_id, u, db)
         result.append(item)
     return result
 
@@ -270,7 +300,12 @@ def select_provider(booking_id: int, data: ProviderChoice, u: User = Depends(cur
     if not b or b.customer_id != u.id: raise HTTPException(404, "Request not found")
     if b.status != "requested" or b.provider_id: raise HTTPException(400, "This request is no longer awaiting provider selection.")
     p = db.get(ProviderProfile, data.provider_id)
-    if not p or p.verification_status != "approved" or str(b.service_id) not in (p.service_ids or "").split(","):
+    if not p or p.verification_status != "approved":
+        raise HTTPException(400, "That provider is not currently approved.")
+    if is_general_request(b):
+        if not db.query(ProviderServiceOffer).filter_by(provider_id=p.id).first():
+            raise HTTPException(400, "That provider has not published a service yet.")
+    elif str(b.service_id) not in (p.service_ids or "").split(","):
         raise HTTPException(400, "That provider does not offer the selected service.")
     b.provider_id = p.id
     b.status = "provider_selected"
