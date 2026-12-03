@@ -106,6 +106,13 @@ async function book(){
 async function providerFinder(requestId){
  const my=await api('bookings/mine');
  const selected=my.find(x=>String(x.booking.id)===String(requestId))||my[0];
+ const noProvider=selected&&selected.booking.status==='requested'&&!selected.booking.provider_id&&!(selected.available_providers||[]).length;
+ if(noProvider){
+  view.innerHTML='';
+  alert("Please enjoy our services while we're working on finding an available provider for your service.");
+  await customer();
+  return;
+ }
  view.innerHTML=`${dashboardNav()}<div class="c"><button class=l onclick="customer()">← Customer dashboard</button><h2>Find a verified provider</h2><p>Your request has been saved. Compare available providers and select one to receive your request.</p>${selected?customerCard(selected):'<p>Request not found. Return to your dashboard.</p>'}</div><h3>All your service requests</h3>${my.map(customerCard).join('')}`;
 }
 async function uploadCustomerPhoto(){
