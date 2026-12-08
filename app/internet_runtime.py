@@ -81,7 +81,7 @@ def _activate(db,sub):
  if not plan:raise HTTPException(404,"Subscription package no longer exists.")
  duration=str(max(1,(sub.expires_at-sub.starts_at).days))+"d"
  # RouterOS HotSpot user limits access by expiry at MOBII; limit-uptime is a safety cap.
- _router_request(device,secret,"PUT","ip/hotspot/user",{"name":sub.hotspot_username,"password":password,
+ _router_request(device,secret,"POST","ip/hotspot/user",{"name":sub.hotspot_username,"password":password,
    "profile":"default","limit-uptime":duration,"comment":"MOBII subscription "+str(sub.id)})
  sub.status="active";db.add(RouterJob(tenant_id=sub.tenant_id,router_id=device.id,customer_id=sub.customer_id,
   action="provision",mode="live",status="completed",detail="HotSpot user provisioned through HTTPS RouterOS REST."))
@@ -146,7 +146,6 @@ def internet_callback(payload:dict,db:Session=Depends(get_db)):
  plan=db.query(ISPPlan).filter_by(id=payment.plan_id,tenant_id=payment.tenant_id,active=True).first()
  customer=db.query(ISPCustomer).filter_by(id=payment.customer_id,tenant_id=payment.tenant_id,status="active").first()
  if not plan or not customer:payment.status="failed";db.commit();return {"ResultCode":0,"ResultDesc":"Customer or package unavailable"}
- from .internet_portal import _fernet as _portal_fernet
  rawpw="".join(secrets.choice(string.ascii_letters+string.digits) for _ in range(24))
  sub=InternetSubscription(tenant_id=payment.tenant_id,customer_id=customer.id,plan_id=plan.id,router_id=payment.router_id,
   payment_id=payment.id,status="provisioning",hotspot_username="mobi-"+str(customer.id)+"-"+secrets.token_hex(3),
@@ -197,3 +196,18 @@ def expire(tenant_id:int,user:User=Depends(current_user),db:Session=Depends(get_
    try:_deactivate(db,sub);expired+=1
    except HTTPException as exc:sub.status="expiry_action_failed";db.add(RouterJob(tenant_id=tenant_id,router_id=sub.router_id,customer_id=sub.customer_id,action="disconnect",mode="live",status="failed",detail=str(exc.detail)[:200]))
  db.commit();return {"ok":True,"expired":expired}
+
+@router.post("/admin/routers/{router_id}/test")
+def test_router(router_id:int,tenant_id:int,user:User=Depends(current_user),db:Session=Depends(get_db)):
+ tenant_access(db,user,tenant_id,["isp_admin","network"]);device,secret=_get_router(db,tenant_id,router_id)
+ result=_router_request(device,secret,"GET","system/resource")
+ device.enabled=True;db.commit()
+ return {"ok":True,"router_id":device.id,"identity":result.get("board-name","MikroTik"),"live_execution_enabled":True}
+@router.get("/hotspot-credentials")
+def hotspot_credentials(authorization:str|None=Header(default=None),db:Session=Depends(get_db)):
+ c,t=_customer_from_token(authorization,db)
+ sub=db.query(InternetSubscription).filter_by(tenant_id=t,customer_id=c.id,status="active").order_by(InternetSubscription.id.desc()).first()
+ if not sub:raise HTTPException(403,"No active paid subscription.")
+ try:password=_fernet().decrypt(sub.encrypted_hotspot_password.encode()).decode()
+ except Exception:raise HTTPException(503,"Could not retrieve the router access credential.")
+ return {"username":sub.hotspot_username,"password":password,"expires_at":sub.expires_at.isoformat()}
