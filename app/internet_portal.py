@@ -65,7 +65,25 @@ def login_voucher(x:VoucherLoginIn,db:Session=Depends(get_db)):
  if not v or (v.expires_at and v.expires_at<datetime.utcnow()):raise HTTPException(401,"Voucher is invalid, expired or already used.")
  c=db.get(ISPCustomer,v.customer_id) if v.customer_id else None
  if not c or c.tenant_id!=x.tenant_id or c.status!="active":raise HTTPException(400,"Voucher must be assigned to an active customer account by the administrator.")
- v.used_at=datetime.utcnow();db.commit();return _session(c,x.tenant_id)
+ v.used_at=datetime.utcnow()
+ result=_session(c,x.tenant_id)
+ if v.plan_id and v.router_id:
+  from .internet_runtime import InternetSubscription, _activate
+  from .billing import _fernet, RouterJob
+  raw="".join(secrets.choice(string.ascii_letters+string.digits) for _ in range(24))
+  plan=db.query(ISPPlan).filter_by(id=v.plan_id,tenant_id=x.tenant_id,active=True).first()
+  if not plan:raise HTTPException(409,"Voucher package is no longer available.")
+  expiry=v.expires_at or (datetime.utcnow()+timedelta(days=plan.cycle_days))
+  sub=InternetSubscription(tenant_id=x.tenant_id,customer_id=c.id,plan_id=plan.id,router_id=v.router_id,
+   status="provisioning",hotspot_username="mobi-"+str(c.id)+"-"+secrets.token_hex(3),
+   encrypted_hotspot_password=_fernet().encrypt(raw.encode()).decode(),starts_at=datetime.utcnow(),expires_at=expiry)
+  db.add(sub);db.flush()
+  try:_activate(db,sub)
+  except HTTPException as exc:
+   sub.status="voucher_pending_activation"
+   db.add(RouterJob(tenant_id=x.tenant_id,router_id=v.router_id,customer_id=c.id,action="provision",mode="live",status="failed",detail="Voucher accepted; activation pending: "+str(exc.detail)[:160]))
+  result["subscription_status"]=sub.status
+ db.commit();return result
 @router.get("/plans")
 def public_plans(tenant_id:int,db:Session=Depends(get_db)):
  t=db.get(ISPTenant,tenant_id)
