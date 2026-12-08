@@ -95,6 +95,18 @@ def _deactivate(db,sub):
  sub.status="expired"
  db.add(RouterJob(tenant_id=sub.tenant_id,router_id=device.id,customer_id=sub.customer_id,
   action="disconnect",mode="live",status="completed",detail="Expired HotSpot user removed."))
+def _verify_stk_checkout(checkout_id):
+ cfg=_billing_daraja_config()
+ auth=base64.b64encode((cfg["key"]+":"+cfg["secret"]).encode()).decode()
+ token_data=_daraja_request(cfg["base"]+"/oauth/v1/generate?grant_type=client_credentials",headers={"Authorization":"Basic "+auth})
+ access=token_data.get("access_token")
+ if not access:raise HTTPException(502,"Daraja STK verification could not obtain an access token.")
+ stamp=datetime.utcnow().strftime("%Y%m%d%H%M%S")
+ password=base64.b64encode((cfg["shortcode"]+cfg["passkey"]+stamp).encode()).decode()
+ result=_daraja_request(cfg["base"]+"/mpesa/stkpushquery/v1/query",
+  {"BusinessShortCode":cfg["shortcode"],"Password":password,"Timestamp":stamp,"CheckoutRequestID":checkout_id},
+  {"Authorization":"Bearer "+access,"Content-Type":"application/json"})
+ return str(result.get("ResultCode",""))=="0"
 def _customer_from_token(auth,db):
  if not auth or not auth.startswith("Bearer "):raise HTTPException(401,"Please sign in.")
  import jwt
@@ -141,7 +153,7 @@ def internet_callback(payload:dict,db:Session=Depends(get_db)):
   payment.status="failed";db.commit();return {"ResultCode":0,"ResultDesc":"Payment failed"}
  meta={x.get("Name"):x.get("Value") for x in cb.get("CallbackMetadata",{}).get("Item",[]) if isinstance(x,dict)}
  receipt=str(meta.get("MpesaReceiptNumber") or "");paid=money(meta.get("Amount") or 0)
- if not receipt or paid!=money(payment.amount) or db.query(InternetCheckout).filter(InternetCheckout.receipt==receipt).first():
+ if not receipt or paid!=money(payment.amount) or db.query(InternetCheckout).filter(InternetCheckout.receipt==receipt).first() or not _verify_stk_checkout(checkout_id):
   payment.status="failed";db.commit();return {"ResultCode":0,"ResultDesc":"Payment verification failed"}
  plan=db.query(ISPPlan).filter_by(id=payment.plan_id,tenant_id=payment.tenant_id,active=True).first()
  customer=db.query(ISPCustomer).filter_by(id=payment.customer_id,tenant_id=payment.tenant_id,status="active").first()
