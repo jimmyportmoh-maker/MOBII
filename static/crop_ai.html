@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MOBII AI Crop Diagnosis</title>
+<style>
+:root{--bg:#edf4ef;--card:#fff;--ink:#17352a;--muted:#5c7065;--green:#176b45;--line:#d2e1d7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+header{padding:15px 18px;background:#174d35;color:white;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+a{color:inherit}.wrap{max-width:920px;margin:auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+h1{font-size:24px;margin:4px 0}h2{font-size:19px;margin:4px 0 10px}p{line-height:1.5}
+input,textarea,button{font:inherit;padding:11px;border-radius:8px;border:1px solid var(--line);max-width:100%;width:100%;margin:5px 0}
+button{background:var(--green);color:#fff;border:0;font-weight:650;cursor:pointer}.secondary{background:#fff;color:var(--green);border:1px solid var(--green)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.muted{color:var(--muted)}.result{white-space:pre-wrap;line-height:1.55}.history-item{display:flex;gap:12px;align-items:center}.history-item img{width:84px;height:84px;object-fit:cover;border-radius:10px}
+.notice{background:#fff7df;border:1px solid #edd58d;border-radius:10px;padding:12px;color:#624d12}
+</style></head><body>
+<header><b>MOBII · AI Crop Diagnosis</b><nav><a href="/app">Customer dashboard</a> · <a href="/communication">Communication</a> · <a href="/billing">MOBII Billing</a></nav></header>
+<main class="wrap">
+<section class="card"><h1>Understand your crop health</h1><p class="muted">Upload a clear photo of the affected plant. MOBII AI will assess visible symptoms, explain possible causes and suggest practical next steps. Your diagnoses are saved privately in your account history.</p>
+<div class="notice">AI guidance is an initial assessment, not a laboratory diagnosis. Photos may not show the whole problem. For serious or spreading crop damage, confirm with a qualified agronomist or local agricultural extension officer.</div>
+<form id="diagnoseForm"><div class="grid"><label>Crop name (optional)<input name="crop_name" maxlength="120" placeholder="e.g. maize, tomato, beans"></label><label>Farm location (optional)<input name="location" maxlength="160" placeholder="County, town or area"></label></div>
+<label>Upload crop photo (JPG, PNG or WEBP; max 8 MB)<input name="file" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+<label>What have you noticed? (optional)<textarea name="notes" rows="3" maxlength="1200" placeholder="When did it start? Which leaves or parts are affected?"></textarea></label>
+<button id="submitBtn" type="submit">Analyze my crop</button></form><p id="status" class="muted"></p></section>
+<section id="currentResult"></section>
+<section class="card"><h2>My diagnosis history</h2><p class="muted">Your previous crop checks are saved here and visible only to your account.</p><div id="history">Loading history…</div></section>
+</main>
+<script>
+const token=localStorage.getItem('mhp');
+const statusEl=document.getElementById('status');
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function api(path,options={}){if(!token){location.href='/app';return null;}const headers={Authorization:'Bearer '+token,...(options.headers||{})};const r=await fetch('/api/'+path,{...options,headers});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.detail||'Request failed.');return data;}
+function list(v){if(Array.isArray(v))return '<ul>'+v.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';return '<p>'+esc(v||'Not enough information to assess this item.')+'</p>';}
+function renderDiagnosis(d){const a=d.analysis||{};const sections=[['Plant identification',a.plant_identification],['Visible symptoms',a.visible_symptoms],['Likely causes',a.likely_causes],['Assessment',a.analysis],['Immediate next steps',a.immediate_next_steps],['Longer-term care',a.longer_term_care],['Prevention',a.prevention],['When to contact an agronomist',a.when_to_contact_an_agronomist],['Information that would improve this assessment',a.information_needed]];document.getElementById('currentResult').innerHTML='<section class="card"><h2>Crop assessment</h2><p><b>Confidence:</b> '+esc(a.confidence||'Uncertain')+'</p><img src="'+esc(d.photo_url)+'" alt="Uploaded crop" style="width:100%;max-width:340px;border-radius:10px"><p class="muted">'+esc(d.crop_name||'Crop not specified')+' · '+esc(d.location||'Location not specified')+'</p>'+sections.map(([title,val])=>'<h3>'+title+'</h3>'+list(val)).join('')+'<p class="notice">This is AI-supported guidance, not a confirmed diagnosis. Verify important treatment decisions with an agricultural professional.</p></section>';}
+async function loadHistory(){try{const rows=await api('crop/history');document.getElementById('history').innerHTML=rows.length?rows.map(d=>'<div class="history-item card"><img src="'+esc(d.photo_url)+'" alt="Crop photo"><div><b>'+esc(d.crop_name||'Crop check')+'</b><p class="muted">'+esc(d.created_at||'')+'</p><button class="secondary" onclick="openHistory('+d.id+')">View diagnosis</button></div></div>').join(''):'<p class="muted">No crop diagnosis history yet.</p>';}catch(e){document.getElementById('history').textContent=e.message;}}
+async function openHistory(id){try{const d=await api('crop/history/'+id);renderDiagnosis(d);document.getElementById('currentResult').scrollIntoView({behavior:'smooth'});}catch(e){alert(e.message);}}
+document.getElementById('diagnoseForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;const file=form.elements.file.files[0];if(!file)return;if(file.size>8*1024*1024){alert('Please choose an image smaller than 8 MB.');return;}const btn=document.getElementById('submitBtn');btn.disabled=true;btn.textContent='Analyzing photo…';statusEl.textContent='Checking the image and preparing your crop guidance. This may take a little time.';try{const d=await api('crop/diagnose',{method:'POST',body:new FormData(form)});renderDiagnosis(d);statusEl.textContent='Your diagnosis has been saved to your history.';form.reset();await loadHistory();document.getElementById('currentResult').scrollIntoView({behavior:'smooth'});}catch(err){statusEl.textContent=err.message;}finally{btn.disabled=false;btn.textContent='Analyze my crop';}});
+loadHistory();
+</script></body></html>
