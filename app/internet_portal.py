@@ -20,7 +20,7 @@ class InternetAccount(Base):
 class InternetVoucher(Base):
  __tablename__="internet_vouchers"
  id=Column(Integer,primary_key=True); tenant_id=Column(Integer,ForeignKey("billing_isp_tenants.id"),index=True,nullable=False)
- customer_id=Column(Integer,ForeignKey("billing_customers.id"),nullable=True); code_hash=Column(String(64),unique=True,index=True,nullable=False)
+ customer_id=Column(Integer,ForeignKey("billing_customers.id"),nullable=True); plan_id=Column(Integer,ForeignKey("billing_plans.id"),nullable=True); router_id=Column(Integer,ForeignKey("billing_routers.id"),nullable=True); code_hash=Column(String(64),unique=True,index=True,nullable=False)
  expires_at=Column(DateTime,nullable=True); used_at=Column(DateTime,nullable=True); created_at=Column(DateTime,default=datetime.utcnow)
 class RegisterIn(BaseModel):
  tenant_id:int; account_no:str=Field(min_length=2,max_length=40); phone:str=Field(min_length=9,max_length=20); password:str=Field(min_length=8,max_length=128)
@@ -78,7 +78,7 @@ def create_voucher(tenant_id:int,x:VoucherCreateIn,user:User=Depends(current_use
   c=db.query(ISPCustomer).filter_by(id=x.customer_id,tenant_id=tenant_id,status="active").first()
   if not c:raise HTTPException(404,"Active customer not found.")
  alphabet=string.ascii_uppercase+string.digits;code="-".join("".join(secrets.choice(alphabet) for _ in range(4)) for _ in range(3))
- v=InternetVoucher(tenant_id=tenant_id,customer_id=c.id if c else None,code_hash=hashlib.sha256(code.encode()).hexdigest(),expires_at=datetime.utcnow()+timedelta(days=x.expires_in_days))
+ v=InternetVoucher(tenant_id=tenant_id,customer_id=c.id,plan_id=x.plan_id,router_id=x.router_id,code_hash=hashlib.sha256(code.encode()).hexdigest(),expires_at=datetime.utcnow()+timedelta(days=x.expires_in_days))
  db.add(v);db.commit();return {"code":code,"expires_at":v.expires_at.isoformat(),"note":"Display once; store the code securely."}
 @router.get("/me")
 def me(authorization:str|None=Header(default=None)):
