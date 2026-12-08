@@ -108,3 +108,16 @@ class Story(Base):
     user_id=Column(Integer,ForeignKey("users.id")); text=Column(Text,default="")
     media_path=Column(String(400),default=""); media_filename=Column(String(300),default="")
     created_at=now()
+
+
+
+class CropDiagnosis(Base):
+    __tablename__="crop_diagnoses"; id=pk()
+    user_id=Column(Integer,ForeignKey("users.id"),index=True)
+    crop_name=Column(String(120),default="")
+    location=Column(String(160),default="")
+    photo_path=Column(String(500),default="")
+    photo_filename=Column(String(255),default="")
+    analysis_json=Column(Text,default="{}")
+    status=Column(String(24),default="completed")
+    created_at=now()
