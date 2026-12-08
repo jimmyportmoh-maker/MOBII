@@ -209,7 +209,7 @@ def usage(authorization:str|None=Header(default=None),db:Session=Depends(get_db)
  c,t=_customer_from_token(authorization,db);subs=db.query(InternetSubscription).filter_by(tenant_id=t,customer_id=c.id).all()
  ids=[s.id for s in subs]
  rows=db.query(InternetUsage).filter(InternetUsage.subscription_id.in_(ids)).order_by(InternetUsage.id.asc()).all() if ids else []
- total_in=max([r.bytes_in for r in rows],default=0);total_out=max([r.bytes_out for r in rows],default=0)
+ total_in=rows[-1].bytes_in if rows else 0;total_out=rows[-1].bytes_out if rows else 0
  return {"download_bytes":total_in,"upload_bytes":total_out,"total_bytes":total_in+total_out,
   "last_sample_at":rows[-1].sampled_at.isoformat() if rows else None,"source":"RouterOS HotSpot counters; sampled when administrator syncs"}
 @router.post("/admin/expire")
