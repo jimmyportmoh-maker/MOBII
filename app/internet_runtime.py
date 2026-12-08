@@ -129,6 +129,11 @@ def _customer_from_token(auth,db):
  c=db.query(ISPCustomer).filter_by(id=int(d["sub"]),tenant_id=int(d["tenant"]),status="active").first()
  if not c:raise HTTPException(401,"Customer account is inactive.")
  return c,int(d["tenant"])
+@router.get("/routers")
+def public_routers(tenant_id:int,db:Session=Depends(get_db)):
+ tenant=db.get(ISPTenant,tenant_id)
+ if not tenant or tenant.status!="active":raise HTTPException(404,"MOBII network not found.")
+ return [{"id":r.id,"name":r.name} for r in db.query(ISPRouter).filter_by(tenant_id=tenant_id,platform="mikrotik",enabled=True).order_by(ISPRouter.name).all()]
 @router.post("/checkout/stk")
 def checkout(data:CheckoutIn,authorization:str|None=Header(default=None),db:Session=Depends(get_db)):
  customer,tenant_id=_customer_from_token(authorization,db)
@@ -216,7 +221,7 @@ def usage(authorization:str|None=Header(default=None),db:Session=Depends(get_db)
 def expire(tenant_id:int,user:User=Depends(current_user),db:Session=Depends(get_db)):
  tenant_access(db,user,tenant_id,["isp_admin","network"])
  expired=0
- for sub in db.query(InternetSubscription).filter_by(tenant_id=tenant_id,status="active").all():
+ for sub in db.query(InternetSubscription).filter(InternetSubscription.tenant_id==tenant_id,InternetSubscription.status.in_(["active","expiry_action_failed"])).all():
   if sub.expires_at and sub.expires_at<=datetime.utcnow():
    try:_deactivate(db,sub);expired+=1
    except HTTPException as exc:sub.status="expiry_action_failed";db.add(RouterJob(tenant_id=tenant_id,router_id=sub.router_id,customer_id=sub.customer_id,action="disconnect",mode="live",status="failed",detail=str(exc.detail)[:200]))
