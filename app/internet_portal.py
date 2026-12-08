@@ -36,20 +36,26 @@ def _phone(v):
  elif len(d)==9 and d[0] in "17":d="254"+d
  if len(d)!=12 or not d.startswith("254"):raise HTTPException(400,"Enter a valid Kenyan phone number.")
  return d
+def _find_customer(db,tenant_id,phone,account_no=None):
+ for item in db.query(ISPCustomer).filter_by(tenant_id=tenant_id,status="active").all():
+  try:
+   if _phone(item.phone)==phone and (account_no is None or item.account_no==account_no):return item
+  except HTTPException:pass
+ return None
 def _token(c,t):return jwt.encode({"sub":str(c.id),"tenant":t,"exp":datetime.utcnow()+timedelta(hours=24)},SECRET,"HS256")
 def _session(c,t):return {"token":_token(c,t),"customer":{"name":c.name,"account_no":c.account_no,"phone":c.phone},"network_activation":"pending_live_router_adapter"}
 @router.post("/register")
 def register(x:RegisterIn,db:Session=Depends(get_db)):
  t=db.get(ISPTenant,x.tenant_id)
  if not t or t.status!="active":raise HTTPException(404,"MOBII network not found.")
- c=db.query(ISPCustomer).filter_by(tenant_id=x.tenant_id,account_no=x.account_no.strip(),phone=_phone(x.phone),status="active").first()
+ c=_find_customer(db,x.tenant_id,_phone(x.phone),x.account_no.strip())
  if not c:raise HTTPException(404,"Customer record not found. Contact your network administrator.")
  if db.query(InternetAccount).filter_by(customer_id=c.id).first():raise HTTPException(409,"Internet account already registered. Please sign in.")
  db.add(InternetAccount(tenant_id=x.tenant_id,customer_id=c.id,password_hash=bcrypt.hashpw(x.password.encode(),bcrypt.gensalt()).decode()));db.commit()
  return _session(c,x.tenant_id)
 @router.post("/login/password")
 def login_password(x:PasswordLoginIn,db:Session=Depends(get_db)):
- c=db.query(ISPCustomer).filter_by(tenant_id=x.tenant_id,phone=_phone(x.phone),status="active").first()
+ c=_find_customer(db,x.tenant_id,_phone(x.phone))
  a=db.query(InternetAccount).filter_by(tenant_id=x.tenant_id,customer_id=c.id).first() if c else None
  if not a or not bcrypt.checkpw(x.password.encode(),a.password_hash):raise HTTPException(401,"Incorrect phone number or password.")
  return _session(c,x.tenant_id)
