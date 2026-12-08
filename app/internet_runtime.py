@@ -49,8 +49,8 @@ class SyncIn(BaseModel):
 def _fernet():
  from .billing import _fernet as get_fernet
  return get_fernet()
-def _router_request(device,secret,method,path,payload=None):
- if not os.getenv("MOBII_ROUTER_LIVE_ENABLED","").lower()=="true":
+def _router_request(device,secret,method,path,payload=None,allow_when_disabled=False):
+ if not allow_when_disabled and os.getenv("MOBII_ROUTER_LIVE_ENABLED","").lower()!="true":
   raise HTTPException(503,"Live MikroTik actions are disabled. Set MOBII_ROUTER_LIVE_ENABLED=true only after private VPN and TLS validation.")
  host=device.host.strip()
  if not host.startswith("https://"):
@@ -68,8 +68,10 @@ def _router_request(device,secret,method,path,payload=None):
   raise HTTPException(502,"MikroTik RouterOS REST returned HTTP "+str(e.code))
  except Exception:
   raise HTTPException(502,"MOBII could not reach the router over its configured HTTPS management path.")
-def _get_router(db,tenant_id,router_id):
- d=db.query(ISPRouter).filter_by(id=router_id,tenant_id=tenant_id,platform="mikrotik",enabled=True).first()
+def _get_router(db,tenant_id,router_id,require_enabled=True):
+ q=db.query(ISPRouter).filter_by(id=router_id,tenant_id=tenant_id,platform="mikrotik")
+ if require_enabled:q=q.filter_by(enabled=True)
+ d=q.first()
  if not d:raise HTTPException(404,"Enabled MikroTik router not found.")
  s=db.query(RouterSecret).filter_by(tenant_id=tenant_id,router_id=router_id).first()
  if not s:raise HTTPException(503,"Router API credentials have not been saved.")
@@ -93,6 +95,11 @@ def _activate(db,sub):
   action="provision",mode="live",status="completed",detail="HotSpot user provisioned through HTTPS RouterOS REST."))
 def _deactivate(db,sub):
  device,secret=_get_router(db,sub.tenant_id,sub.router_id)
+ active=_router_request(device,secret,"GET","ip/hotspot/active")
+ if isinstance(active,list):
+  for session in active:
+   if session.get("user")==sub.hotspot_username and session.get(".id"):
+    _router_request(device,secret,"DELETE","ip/hotspot/active/"+str(session[".id"]))
  users=_router_request(device,secret,"GET","ip/hotspot/user")
  if isinstance(users,list):
   for item in users:
@@ -100,7 +107,7 @@ def _deactivate(db,sub):
     _router_request(device,secret,"DELETE","ip/hotspot/user/"+str(item[".id"]))
  sub.status="expired"
  db.add(RouterJob(tenant_id=sub.tenant_id,router_id=device.id,customer_id=sub.customer_id,
-  action="disconnect",mode="live",status="completed",detail="Expired HotSpot user removed."))
+  action="disconnect",mode="live",status="completed",detail="Expired HotSpot session disconnected and user removed."))
 def _verify_stk_checkout(checkout_id):
  cfg=_billing_daraja_config()
  auth=base64.b64encode((cfg["key"]+":"+cfg["secret"]).encode()).decode()
