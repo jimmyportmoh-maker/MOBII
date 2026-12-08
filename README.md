@@ -57,3 +57,8 @@ file encryption at rest, refresh tokens, migrations (Alembic), rate limiting.
 
 ### Important integration status
 The super-app release adds working database-backed foundations and request flows, not every external service connection. Marketplace orders do not collect money; no wallet balance is held. M-Pesa Daraja and a real wallet, SMS/email/push delivery, WebSocket live presence/chat, voice notes and voice/video calls, live GPS tracking, ride/delivery dispatch, flight/hotel partner reservations, reward accrual/redemption, multi-language translation and offline sync still require additional providers, secure configuration, migrations/operations work and end-to-end testing. Do not accept real customer funds based only on an order record. Configure persistent private file storage and database backups before production use.
+
+
+## MOBII AI Crop Diagnosis
+
+The AI Crop Diagnosis branch adds authenticated crop-photo analysis and private per-user diagnosis history. To enable live analysis in deployment, set `OPENAI_API_KEY` as a private Render environment variable. `MOBII_CROP_AI_MODEL` defaults to `gpt-4.1-mini`. Uploaded crop images are stored in the app's private uploads directory; diagnosis records are stored in the existing database. The AI assessment is advisory and should be confirmed with a qualified agronomist for important treatment decisions.
