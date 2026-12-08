@@ -29,7 +29,7 @@ class PasswordLoginIn(BaseModel):
 class VoucherLoginIn(BaseModel):
  tenant_id:int; code:str=Field(min_length=6,max_length=32)
 class VoucherCreateIn(BaseModel):
- customer_id:int|None=None; expires_in_days:int=Field(default=7,ge=1,le=90)
+ customer_id:int; plan_id:int; router_id:int; expires_in_days:int=Field(default=7,ge=1,le=90)
 def _phone(v):
  d="".join(c for c in v if c.isdigit())
  if d.startswith("0") and len(d)==10:d="254"+d[1:]
@@ -91,13 +91,18 @@ def public_plans(tenant_id:int,db:Session=Depends(get_db)):
  return [{"id":p.id,"name":p.name,"speed_mbps":p.speed_mbps,"price":str(p.price),"cycle_days":p.cycle_days} for p in db.query(ISPPlan).filter_by(tenant_id=tenant_id,active=True).order_by(ISPPlan.price).all()]
 @router.post("/vouchers")
 def create_voucher(tenant_id:int,x:VoucherCreateIn,user:User=Depends(current_user),db:Session=Depends(get_db)):
- tenant_access(db,user,tenant_id,["isp_admin","network","support"]);c=None
- if x.customer_id:
-  c=db.query(ISPCustomer).filter_by(id=x.customer_id,tenant_id=tenant_id,status="active").first()
-  if not c:raise HTTPException(404,"Active customer not found.")
- alphabet=string.ascii_uppercase+string.digits;code="-".join("".join(secrets.choice(alphabet) for _ in range(4)) for _ in range(3))
- v=InternetVoucher(tenant_id=tenant_id,customer_id=c.id,plan_id=x.plan_id,router_id=x.router_id,code_hash=hashlib.sha256(code.encode()).hexdigest(),expires_at=datetime.utcnow()+timedelta(days=x.expires_in_days))
- db.add(v);db.commit();return {"code":code,"expires_at":v.expires_at.isoformat(),"note":"Display once; store the code securely."}
+ tenant_access(db,user,tenant_id,["isp_admin","network","support"])
+ customer=db.query(ISPCustomer).filter_by(id=x.customer_id,tenant_id=tenant_id,status="active").first()
+ if not customer:raise HTTPException(404,"Active customer not found.")
+ if not db.query(ISPPlan).filter_by(id=x.plan_id,tenant_id=tenant_id,active=True).first():raise HTTPException(404,"Active package not found.")
+ from .billing import ISPRouter
+ if not db.query(ISPRouter).filter_by(id=x.router_id,tenant_id=tenant_id,platform="mikrotik").first():raise HTTPException(404,"MikroTik router not found.")
+ alphabet=string.ascii_uppercase+string.digits
+ code="-".join("".join(secrets.choice(alphabet) for _ in range(4)) for _ in range(3))
+ v=InternetVoucher(tenant_id=tenant_id,customer_id=customer.id,plan_id=x.plan_id,router_id=x.router_id,
+  code_hash=hashlib.sha256(code.encode()).hexdigest(),expires_at=datetime.utcnow()+timedelta(days=x.expires_in_days))
+ db.add(v);db.commit()
+ return {"code":code,"expires_at":v.expires_at.isoformat(),"note":"Display once; store the code securely."}
 @router.get("/me")
 def me(authorization:str|None=Header(default=None)):
  if not authorization or not authorization.startswith("Bearer "):raise HTTPException(401,"Please sign in.")
