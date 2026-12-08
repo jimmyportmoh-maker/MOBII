@@ -81,8 +81,14 @@ def _activate(db,sub):
  if not plan:raise HTTPException(404,"Subscription package no longer exists.")
  duration=str(max(1,(sub.expires_at-sub.starts_at).days))+"d"
  # RouterOS HotSpot user limits access by expiry at MOBII; limit-uptime is a safety cap.
- _router_request(device,secret,"POST","ip/hotspot/user",{"name":sub.hotspot_username,"password":password,
-   "profile":"default","limit-uptime":duration,"comment":"MOBII subscription "+str(sub.id)})
+ profile_name="mobi-plan-"+str(plan.id)
+ profiles=_router_request(device,secret,"GET","ip/hotspot/user/profile")
+ if not isinstance(profiles,list):raise HTTPException(502,"Unexpected HotSpot profile response.")
+ if not any(x.get("name")==profile_name for x in profiles):
+  _router_request(device,secret,"PUT","ip/hotspot/user/profile",{"name":profile_name,
+   "rate-limit":str(plan.speed_mbps)+"M/"+str(plan.speed_mbps)+"M","shared-users":"1"})
+ _router_request(device,secret,"PUT","ip/hotspot/user",{"name":sub.hotspot_username,"password":password,
+   "profile":profile_name,"limit-uptime":duration,"comment":"MOBII subscription "+str(sub.id)})
  sub.status="active";db.add(RouterJob(tenant_id=sub.tenant_id,router_id=device.id,customer_id=sub.customer_id,
   action="provision",mode="live",status="completed",detail="HotSpot user provisioned through HTTPS RouterOS REST."))
 def _deactivate(db,sub):
