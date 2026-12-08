@@ -1,15 +1,21 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MOBII AI Crop Diagnosis</title>
 <style>
-:root{--bg:#edf4ef;--card:#fff;--ink:#17352a;--muted:#5c7065;--green:#176b45;--line:#d2e1d7}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
-header{padding:15px 18px;background:#174d35;color:white;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-a{color:inherit}.wrap{max-width:920px;margin:auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
-h1{font-size:24px;margin:4px 0}h2{font-size:19px;margin:4px 0 10px}p{line-height:1.5}
-input,textarea,button{font:inherit;padding:11px;border-radius:8px;border:1px solid var(--line);max-width:100%;width:100%;margin:5px 0}
-button{background:var(--green);color:#fff;border:0;font-weight:650;cursor:pointer}.secondary{background:#fff;color:var(--green);border:1px solid var(--green)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.muted{color:var(--muted)}.result{white-space:pre-wrap;line-height:1.55}.history-item{display:flex;gap:12px;align-items:center}.history-item img{width:84px;height:84px;object-fit:cover;border-radius:10px}
-.notice{background:#fff7df;border:1px solid #edd58d;border-radius:10px;padding:12px;color:#624d12}
+:root{--bg:#f2f5f1;--card:#fff;--ink:#202b25;--muted:#68756d;--green:#16834b;--green-dark:#0e6036;--red:#c93645;--red-soft:#fff0f1;--purple:#7041a6;--purple-soft:#f3edfb;--line:#dce5de}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#eef7ef 0%,#f5f0fb 52%,#fff4f4 100%);color:var(--ink);font:15px system-ui,sans-serif}
+header{padding:15px 18px;background:linear-gradient(100deg,var(--green-dark) 0%,#285d49 48%,var(--purple) 100%);color:white;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 3px 14px #173c2926}
+a{color:inherit}.wrap{max-width:920px;margin:auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 5px 18px #233a2b0c}
+h1{font-size:24px;margin:4px 0;color:var(--green-dark)}h2{font-size:19px;margin:4px 0 10px;color:var(--purple)}h3{color:var(--green-dark);border-left:4px solid var(--purple);padding-left:9px}
+p{line-height:1.5}
+input,textarea,button{font:inherit;padding:11px;border-radius:9px;border:1px solid var(--line);max-width:100%;width:100%;margin:5px 0}
+input:focus,textarea:focus{outline:2px solid #7041a644;border-color:var(--purple)}
+button{background:linear-gradient(100deg,var(--green),var(--green-dark));color:#fff;border:0;font-weight:650;cursor:pointer;transition:filter .15s,transform .15s}
+button:hover{filter:brightness(1.06);transform:translateY(-1px)}button:disabled{opacity:.65;cursor:wait;transform:none}
+.secondary{background:var(--purple-soft);color:var(--purple);border:1px solid #d9c9ed}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.muted{color:var(--muted)}.result{white-space:pre-wrap;line-height:1.55}.history-item{display:flex;gap:12px;align-items:center}.history-item img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:2px solid #d9c9ed}
+.notice{background:var(--red-soft);border:1px solid #f0b9bf;border-left:5px solid var(--red);border-radius:10px;padding:12px;color:#8d2531}
+#currentResult .card{border-top:4px solid var(--purple)}#currentResult h2{color:var(--green-dark)}
+@media(max-width:560px){header nav{font-size:13px}.wrap{padding:10px}.card{padding:14px}}
 </style></head><body>
 <header><b>MOBII · AI Crop Diagnosis</b><nav><a href="/app">Customer dashboard</a> · <a href="/communication">Communication</a> · <a href="/billing">MOBII Billing</a></nav></header>
 <main class="wrap">
