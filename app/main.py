@@ -11,6 +11,7 @@ from .superapp import router as superapp_router
 from .security import hash_pw, check_pw, make_token, current_user, require
 from .seed import seed
 from .billing import router as billing_router
+from .crop_ai import router as crop_ai_router
 
 UPLOADS = os.path.join(os.path.dirname(__file__), "..", "private_uploads")
 os.makedirs(UPLOADS, exist_ok=True)
@@ -25,6 +26,7 @@ with engine.begin() as conn:
 with SessionLocal() as _s: seed(_s)
 app = FastAPI(title="MOBII")
 app.include_router(superapp_router)
+app.include_router(crop_ai_router)
 
 # resource -> (model, roles allowed, writable fields, creatable)
 R = {
@@ -172,6 +174,8 @@ def pwa_service_worker(): return FileResponse(os.path.join(STATIC, "sw.js"), med
 def home(): return FileResponse(os.path.join(STATIC, "global.html"))
 @app.get("/app")
 def app_page(): return FileResponse(os.path.join(STATIC, "app.html"))
+@app.get("/crop-ai")
+def crop_ai_page(): return FileResponse(os.path.join(STATIC, "crop_ai.html"))
 @app.get("/billing")
 def billing_page(): return FileResponse(os.path.join(STATIC, "billing.html"))
 @app.get("/admin")
