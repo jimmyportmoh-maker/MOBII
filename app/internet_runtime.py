@@ -229,3 +229,16 @@ def hotspot_credentials(authorization:str|None=Header(default=None),db:Session=D
  try:password=_fernet().decrypt(sub.encrypted_hotspot_password.encode()).decode()
  except Exception:raise HTTPException(503,"Could not retrieve the router access credential.")
  return {"username":sub.hotspot_username,"password":password,"expires_at":sub.expires_at.isoformat()}
+
+@router.post("/admin/retry-activation")
+def retry_activation(tenant_id:int,user:User=Depends(current_user),db:Session=Depends(get_db)):
+ tenant_access(db,user,tenant_id,["isp_admin","network"]);done=0;failed=0
+ for sub in db.query(InternetSubscription).filter(InternetSubscription.tenant_id==tenant_id,
+    InternetSubscription.status.in_(["paid_pending_activation","voucher_pending_activation"])).all():
+  if sub.expires_at and sub.expires_at<=datetime.utcnow():
+   sub.status="expired";continue
+  try:_activate(db,sub);done+=1
+  except HTTPException as exc:
+   failed+=1
+   db.add(RouterJob(tenant_id=tenant_id,router_id=sub.router_id,customer_id=sub.customer_id,action="provision",mode="live",status="failed",detail="Activation retry failed: "+str(exc.detail)[:160]))
+ db.commit();return {"ok":True,"activated":done,"failed":failed}
