@@ -11,6 +11,8 @@ from .superapp import router as superapp_router
 from .security import hash_pw, check_pw, make_token, current_user, require
 from .seed import seed
 from .billing import router as billing_router
+from .internet_portal import router as internet_router
+from .internet_runtime import router as internet_runtime_router
 from .crop_ai import router as crop_ai_router
 
 UPLOADS = os.path.join(os.path.dirname(__file__), "..", "private_uploads")
@@ -161,6 +163,8 @@ def refund(rid: int, u: User = Depends(require("finance")), db: Session = Depend
     p.status = "refunded"; db.commit(); audit(db, u, "refund", "payments", rid); return row(p)
 
 app.include_router(billing_router)
+app.include_router(internet_router)
+app.include_router(internet_runtime_router)
 
 from .portal import router as portal_router
 app.include_router(portal_router)
@@ -178,6 +182,8 @@ def app_page(): return FileResponse(os.path.join(STATIC, "app.html"))
 def crop_ai_page(): return FileResponse(os.path.join(STATIC, "crop_ai.html"))
 @app.get("/billing")
 def billing_page(): return FileResponse(os.path.join(STATIC, "billing.html"))
+@app.get("/internet")
+def internet_page(): return FileResponse(os.path.join(STATIC, "internet.html"))
 @app.get("/admin")
 def admin_page(): return FileResponse(os.path.join(STATIC, "admin.html"))
 @app.get("/superapp")
