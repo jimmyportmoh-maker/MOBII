@@ -224,10 +224,12 @@ def expire(tenant_id:int,user:User=Depends(current_user),db:Session=Depends(get_
 
 @router.post("/admin/routers/{router_id}/test")
 def test_router(router_id:int,tenant_id:int,user:User=Depends(current_user),db:Session=Depends(get_db)):
- tenant_access(db,user,tenant_id,["isp_admin","network"]);device,secret=_get_router(db,tenant_id,router_id)
+ tenant_access(db,user,tenant_id,["isp_admin","network"])
+ device,secret=_get_router(db,tenant_id,router_id,require_enabled=False)
  result=_router_request(device,secret,"GET","system/resource",allow_when_disabled=True)
+ identity=(result[0].get("board-name","MikroTik") if isinstance(result,list) and result else result.get("board-name","MikroTik") if isinstance(result,dict) else "MikroTik")
  device.enabled=True;db.commit()
- return {"ok":True,"router_id":device.id,"identity":result.get("board-name","MikroTik"),"live_execution_enabled":True}
+ return {"ok":True,"router_id":device.id,"identity":identity,"live_execution_enabled":True}
 @router.get("/hotspot-credentials")
 def hotspot_credentials(authorization:str|None=Header(default=None),db:Session=Depends(get_db)):
  c,t=_customer_from_token(authorization,db)
