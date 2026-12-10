@@ -87,10 +87,6 @@ class ReconciliationRun(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 
-class APIKeyRateLimit(BaseModel):
-    pass
-
-
 def staff(user: User, *roles):
     if user.role != "super" and user.role not in roles:
         raise HTTPException(403, "Insufficient permissions")
