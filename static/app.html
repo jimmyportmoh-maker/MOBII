@@ -4,7 +4,18 @@
 *{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px clamp(16px,4vw,32px);background:linear-gradient(120deg,#123f70,#176b78);color:#fff;border-bottom:1px solid #ffffff24;box-shadow:0 4px 18px #102b4520}
 header>b{font-size:24px;letter-spacing:2px;font-weight:800}
-#who{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;color:#fff}
+#who{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;color:#fff;font-weight:650}
+#who button{padding:11px 18px;border-radius:11px;background:#fff;color:#15536b;font-weight:750;border:0}
+body{background:#f2f6fa;color:#19334a}
+.module-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0 28px}
+.module-link{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:82px;padding:20px 22px;border:1px solid #d9e4ee;border-radius:16px;background:#fff;color:#174566;text-decoration:none;font-size:18px;font-weight:750;box-shadow:0 7px 20px #183b5512;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.module-link:after{content:'›';font-size:28px;color:#16a77d}
+.module-link:hover{transform:translateY(-2px);border-color:#20b88a;box-shadow:0 12px 24px #173c5a1c}
+.module-link.primary{background:linear-gradient(120deg,#0d6b70,#12866e);color:#fff;border-color:transparent}
+.module-link.primary:after{color:#fff}
+.module-link.admin-link{background:linear-gradient(120deg,#173f70,#285b91);color:#fff;border-color:transparent}
+.module-link.admin-link:after{color:#fff}
+@media(max-width:560px){header{align-items:center}header>b{font-size:23px}#who{font-size:14px}.module-nav{grid-template-columns:1fr;gap:12px;margin:16px 0 24px}.module-link{min-height:76px;font-size:18px;padding:18px 20px}.w{padding:12px}}
 #who button{padding:10px 16px;border-radius:10px;background:#fff;color:#15536b;font-weight:700}
 .brand-intro{max-width:1100px;margin:22px auto 0;padding:24px clamp(18px,4vw,32px);border:1px solid #d8e3ee;border-left:5px solid #20b88a;border-radius:18px;background:linear-gradient(120deg,#fff,#f0f6fb);color:#26384b;box-shadow:0 10px 30px #173c5a0d}
 .brand-intro h1{font-size:clamp(22px,3vw,30px);margin:0 0 8px;color:#173f63}.brand-intro p{margin:0;line-height:1.65;color:#586b7c;font-size:16px}
@@ -36,7 +47,7 @@ button{background:var(--pri);color:#fff;border:0;cursor:pointer}
 .customer-form button:hover{background:#1d4ed8}button.d{background:#c0392b}button.l{background:none;color:var(--pri);border:1px solid var(--pri)}
 .t{background:var(--bg);padding:2px 8px;border-radius:10px;font-size:13px;border:1px solid var(--line)}label{display:block;margin:2px 0}
 </style><link rel="manifest" href="/static/manifest.webmanifest"><meta name="theme-color" content="#123f70"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="/static/mobi-icon.svg"></head><body>
-<header><b>MOBII</b><span id="who"></span></header><section class="brand-intro"><h1>One hub for everyday services</h1><p>MOBII connects customers with service providers in one convenient place. Customers can request services, compare verified providers and manage bookings, while providers can showcase their services and handle customer requests. Payments are arranged directly with the provider after the work is completed.</p></section><div class="w" id="view"></div>
+<header><b>MOBII</b><span id="who"></span></header><div class="w" id="view"></div>
 <div id="supportWidget" style="position:fixed;right:16px;bottom:16px;z-index:9999">
  <div id="supportPanel" class="c" style="display:none;width:min(340px,calc(100vw - 32px));max-height:70vh;overflow:auto;box-shadow:0 8px 28px #0003">
   <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:4px 0">MOBII Support</h3><button class="l" onclick="toggleSupport(false)">Close</button></div>
@@ -79,15 +90,15 @@ async function login(){let d=await api('auth/login','POST',{email:le.value,passw
 async function reg(){let d=await api('auth/register','POST',{email:re.value,password:rp.value,name:rn.value,phone:rph.value,role:rr.value,business_name:bn.value});if(d){T=localStorage.mhp=d.token;boot()}}
 function out(){localStorage.removeItem('mhp');T=null;$('who').innerHTML='';authView()}
 async function boot(){if(!T)return authView();let m=await api('me');if(!m)return out();if(new URLSearchParams(location.search).get('next')==='communication'){location.replace('/communication');return;}
-$('who').innerHTML=`${h(m.name)} (${m.role}) <button class=l onclick="out()">Sign out</button> <button class=l onclick="location.href='/communication'">Communication</button> <a class="t" href="/superapp" style="text-decoration:none;padding:7px 10px;margin-left:4px">Super App</a> <a class="t" href="/entertainment" style="text-decoration:none;padding:7px 10px;margin-left:4px">Entertainment 🎬</a>`;
-if(m.role=='provider')provider();else if(m.role=='customer')customer();else if(m.role=='organization')organization();else view.innerHTML='<div class=c>Staff accounts use the <a href="/admin">admin dashboard</a>.</div>'}
+$('who').innerHTML=`<span>${h(m.name)} · ${h(m.role)}</span><button onclick="out()">Sign out</button>`;
+if(m.role=='provider')provider();else if(m.role=='customer')customer();else if(m.role=='organization')organization();else view.innerHTML=`${dashboardNav()}<a class="module-link admin-link" style="display:flex" href="/admin">Open Admin Dashboard</a>`;}
 function serviceOptions(items){
  const groups={};
  (items||[]).forEach(s=>{const name=s.category_name||"Other services";(groups[name]??=[]).push(s)});
  return Object.keys(groups).sort((a,b)=>a.localeCompare(b)).map(name=>`<optgroup label="${h(name)}">${groups[name].map(s=>`<option value="${s.id}">${h(s.name)}</option>`).join("")}</optgroup>`).join("") || '<option value="">No services are currently available</option>';
 }
 
-async function organization(){view.innerHTML='<div class=c><h2>Organisation dashboard</h2><p>Upload business photos or ownership evidence for review. Do not upload confidential documents.</p><label>Business evidence photo</label><input id=orgfile type=file accept=.jpg,.jpeg,.png><button onclick=orgEvidence()>Upload photo</button><button onclick=community()>Community</button></div>';}
+async function organization(){view.innerHTML=dashboardNav()+'<div class=c><h2>Organisation dashboard</h2><p>Upload business photos or ownership evidence for review. Do not upload confidential documents.</p><label>Business evidence photo</label><input id=orgfile type=file accept=.jpg,.jpeg,.png><button onclick=orgEvidence()>Upload photo</button><button onclick=community()>Community</button></div>';}
 async function orgEvidence(){const f=$('orgfile').files[0];if(!f)return alert('Choose a photo');let x=new FormData();x.append('file',f);let d=await api('social/organization/evidence','POST',x,true);if(d)alert('Submitted for review');}
 async function community(){await api('social/presence','POST',{});let [people,posts,stories]=await Promise.all([api('social/directory'),api('social/posts'),api('social/stories')]);view.innerHTML='<div class=c><h2>Community</h2><button class=l onclick=boot()>Back</button><h3>Status</h3><textarea id=stxt placeholder=Share-update></textarea><button onclick=postStory()>Post status</button><h3>Marketplace listing</h3><input id=ptitle placeholder=Title><select id=pkind><option value=service>Service</option><option value=goods>Goods</option><option value=hotel>Hotel</option><option value=appointment>Appointment</option></select><input id=pprice type=number placeholder=Price><textarea id=pdesc placeholder=Description></textarea><button onclick=publishPost()>Publish</button></div><div class=c><h3>Stories</h3>'+stories.map(s=>'<p><b>'+h(s.name)+'</b>: '+h(s.text)+'</p>').join('')+'</div><div class=c><h3>Marketplace</h3>'+posts.map(p=>'<div class=c><b>'+h(p.title)+'</b> '+h(p.kind)+'<p>'+h(p.description)+'</p><p>'+h(p.owner_name)+' · KSh '+h(p.price)+'</p></div>').join('')+'</div><div class=c><h3>Directory</h3>'+people.map(p=>'<div class=c><b>'+h(p.label)+'</b> ('+h(p.role)+')<p>'+h(p.name)+'</p><button onclick=viewProfile('+p.id+')>View profile</button> <button onclick=chatWith('+p.id+')>Message</button></div>').join('')+'</div>';}
 async function postStory(){let d=await api('social/stories','POST',{text:stxt.value});if(d)community();}
