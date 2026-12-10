@@ -1,5 +1,5 @@
 """MOBII AI Crop Diagnosis: private, account-scoped image analysis and history."""
-import os, json, uuid, base64
+import os, json, uuid, base64, logging
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from fastapi.responses import FileResponse
@@ -10,6 +10,7 @@ from .models import User, CropDiagnosis
 from .security import current_user
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 UPLOADS = Path(__file__).resolve().parent.parent / "private_uploads" / "crop_diagnosis"
 UPLOADS.mkdir(parents=True, exist_ok=True)
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
@@ -90,9 +91,25 @@ async def diagnose_crop(
     except httpx.TimeoutException:
         raise HTTPException(504, "Crop analysis took too long. Please try again.")
     except httpx.HTTPStatusError as exc:
-        if exc.response.status_code == 429:
-            raise HTTPException(503, "Crop analysis is temporarily busy. Please try again shortly.")
-        raise HTTPException(502, "The AI analysis service could not complete this request.")
+        # Log only non-secret diagnostic metadata. Never log request headers, API keys,
+        # uploaded images, or the full prompt.
+        status_code = exc.response.status_code
+        request_id = exc.response.headers.get("x-request-id", "")
+        logger.warning(
+            "Crop AI provider request failed: status=%s request_id=%s",
+            status_code, request_id[:100],
+        )
+        if status_code == 401:
+            raise HTTPException(503, "Crop diagnosis is not configured correctly. The OpenAI API key in Render may be invalid or expired. Ask the MOBII administrator to check OPENAI_API_KEY.")
+        if status_code == 403:
+            raise HTTPException(503, "The OpenAI account or API key does not have permission to use the crop diagnosis model. Check API project access and billing.")
+        if status_code == 404:
+            raise HTTPException(503, "The configured crop diagnosis model was not found. Check MOBII_CROP_AI_MODEL in Render.")
+        if status_code == 429:
+            raise HTTPException(503, "Crop analysis has reached an API usage or rate limit. Check OpenAI API usage, billing and limits, then try again.")
+        if status_code == 400:
+            raise HTTPException(400, "The AI service rejected this image or request. Try a smaller, clear JPG, PNG or WEBP photo.")
+        raise HTTPException(502, "The AI analysis service returned an error. Check the MOBII Render logs for the crop AI provider status and request ID.")
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
         raise HTTPException(502, "The AI returned an unreadable result. Please try another clear crop photo.")
 
