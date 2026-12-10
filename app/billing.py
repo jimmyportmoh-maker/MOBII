@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from .db import Base, engine, get_db
 from .models import User, AuditLog, Escrow
 from .security import current_user
+from .ops_runtime import guarded_call
 
 router = APIRouter(prefix="/api/billing", tags=["MOBII Billing"])
 
@@ -267,8 +268,10 @@ def _daraja_request(url, payload=None, headers=None):
     request = urllib.request.Request(url, data=data, headers=headers or {},
                                      method="POST" if data is not None else "GET")
     try:
-        with urllib.request.urlopen(request, timeout=20) as response:
-            return json.loads(response.read().decode())
+        def _send():
+            with urllib.request.urlopen(request, timeout=20) as response:
+                return json.loads(response.read().decode())
+        return guarded_call("safaricom_daraja", _send)
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode(errors="replace")
         raise HTTPException(502, "Daraja request failed: " + detail[:250])

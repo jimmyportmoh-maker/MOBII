@@ -17,6 +17,7 @@ from .billing import (ISPCustomer, ISPTenant, ISPPlan, ISPInvoice, ISPBillingPay
 from .internet_portal import InternetAccount, InternetVoucher, _find_customer, _phone
 from .models import User
 from .security import current_user
+from .ops_runtime import guarded_call
 router=APIRouter(prefix="/api/internet",tags=["MOBII Internet Runtime"])
 
 class InternetSubscription(Base):
@@ -62,8 +63,10 @@ def _router_request(device,secret,method,path,payload=None,allow_when_disabled=F
  body=json.dumps(payload).encode() if payload is not None else None
  req=urllib.request.Request(url,data=body,method=method,headers={"Authorization":"Basic "+base64.b64encode((secret.username+":"+password).encode()).decode(),"Content-Type":"application/json"})
  try:
-  with urllib.request.urlopen(req,timeout=12) as res:
-   raw=res.read().decode();return json.loads(raw) if raw else {}
+  def _send():
+   with urllib.request.urlopen(req,timeout=12) as res:
+    raw=res.read().decode();return json.loads(raw) if raw else {}
+  return guarded_call("mikrotik_routeros", _send)
  except urllib.error.HTTPError as e:
   raise HTTPException(502,"MikroTik RouterOS REST returned HTTP "+str(e.code))
  except Exception:

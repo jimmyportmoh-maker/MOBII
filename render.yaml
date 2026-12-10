@@ -7,6 +7,8 @@ services:
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /
     envVars:
+      - key: APP_ENV
+        value: production
       - key: DATABASE_URL
         sync: false
       - key: SECRET_KEY
@@ -17,3 +19,30 @@ services:
         value: jimmyportmoh@gmail.com
       - key: ADMIN_PASSWORD
         sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: OIDC_ISSUER
+        sync: false
+      - key: OIDC_CLIENT_ID
+        sync: false
+      - key: OIDC_CLIENT_SECRET
+        sync: false
+      - key: OIDC_REDIRECT_URI
+        sync: false
+      - key: MOBII_WEBHOOK_ENCRYPTION_KEY
+        sync: false
+  - type: worker
+    name: mobii-platform-worker
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m app.platform_worker
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: MOBII_WEBHOOK_ENCRYPTION_KEY
+        sync: false
+      - key: APP_ENV
+        value: production
