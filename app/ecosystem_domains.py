@@ -110,7 +110,7 @@ class MediaAsset(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 
-class TenantIn(Base):
+class TenantIn(BaseModel):
     name: str = Field(min_length=2, max_length=180)
     slug: str = Field(min_length=3, max_length=100, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
