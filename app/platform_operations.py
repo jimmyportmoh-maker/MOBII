@@ -7,6 +7,8 @@ provider contracts/configuration.
 from datetime import datetime, timedelta
 from decimal import Decimal
 import hashlib
+import csv
+import io
 import hmac
 import ipaddress
 import json
@@ -15,7 +17,7 @@ import socket
 from urllib.parse import urlparse
 
 import httpx
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel, Field, HttpUrl
 from sqlalchemy import Column, Integer, String, Text, DateTime, Numeric, Boolean, ForeignKey, Index
 from sqlalchemy.orm import Session
@@ -332,3 +334,39 @@ def reconcile(data: ReconcileIn, user: User = Depends(current_user),
             "unmatched_internal": unmatched_internal,
             "status": "matched" if not unmatched_external and not unmatched_internal else "review_required",
             "note": "Compares supplied statement rows to posted ledger debit totals; no bank/M-Pesa statement connector is configured."}
+
+
+@router.post("/reconciliation/import-csv")
+async def reconcile_statement_csv(
+    tenant_id: int = Form(...),
+    source: str = Form(...),
+    statement: UploadFile = File(...),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    """Import a bank/M-Pesa CSV export with columns reference,amount for matching."""
+    staff(user, "super", "finance")
+    if not statement.filename.lower().endswith(".csv"):
+        raise HTTPException(400, "Upload a CSV statement export.")
+    raw = await statement.read()
+    if len(raw) > 5 * 1024 * 1024:
+        raise HTTPException(413, "Statement CSV must be 5 MB or smaller.")
+    try:
+        text_data = raw.decode("utf-8-sig")
+        reader = csv.DictReader(io.StringIO(text_data))
+        if not reader.fieldnames or not {"reference", "amount"}.issubset(
+            {str(x).strip().lower() for x in reader.fieldnames}
+        ):
+            raise ValueError("CSV must contain reference and amount columns.")
+        # Normalize header names while retaining source values.
+        rows = []
+        for row in reader:
+            normalized = {str(k).strip().lower(): v for k, v in row.items() if k}
+            reference = str(normalized.get("reference", "")).strip()
+            amount = Decimal(str(normalized.get("amount", "")).replace(",", "").strip())
+            if reference:
+                rows.append(ReconcileLine(reference=reference, amount=amount))
+        payload = ReconcileIn(tenant_id=tenant_id, source=source, lines=rows)
+    except Exception as exc:
+        raise HTTPException(400, "Invalid statement CSV: " + str(exc)[:200])
+    return reconcile(payload, user, db)
