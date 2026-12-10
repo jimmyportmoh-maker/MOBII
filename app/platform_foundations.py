@@ -273,12 +273,13 @@ def append_audit_event(body: dict, user: User = Depends(current_user), db: Sessi
     previous_hash = previous.event_hash if previous else "0" * 64
     before = json.dumps(body.get("before", {}), sort_keys=True, separators=(",", ":"))
     after = json.dumps(body.get("after", {}), sort_keys=True, separators=(",", ":"))
-    timestamp = datetime.utcnow().isoformat()
+    event_time = datetime.utcnow()
+    timestamp = event_time.isoformat()
     material = "|".join([previous_hash, str(user.id), str(tenant_id), action, resource, before, after, timestamp])
     event_hash = _sha(material)
     event = AuditEvent(actor_id=user.id, tenant_id=tenant_id, action=action, resource=resource,
         resource_id=str(body.get("resource_id", "")), before_json=before, after_json=after,
-        previous_hash=previous_hash, event_hash=event_hash)
+        previous_hash=previous_hash, event_hash=event_hash, created_at=event_time)
     db.add(event)
     db.commit()
     return {"id": event.id, "event_hash": event_hash, "previous_hash": previous_hash}
