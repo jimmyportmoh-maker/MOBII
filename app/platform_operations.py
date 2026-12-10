@@ -145,16 +145,20 @@ class ReconcileIn(BaseModel):
 @router.get("/public/ping")
 def metered_ping(x_mobii_api_key: str = Header(default=""), db: Session = Depends(get_db)):
     key = _key_record(x_mobii_api_key, db)
-    limit = 60
-    rate = enforce_rate_limit(str(key.id), limit=limit, window=60)
-    db.add(APIUsage(api_key_id=key.id, tenant_id=key.tenant_id, route="/public/ping",
-                        status_code=429, units=1))
-        db.commit()
-        raise HTTPException(429, "API rate limit exceeded", headers={"Retry-After": "60"})
+    try:
+        rate = enforce_rate_limit(str(key.id), limit=60, window=60)
+    except HTTPException as exc:
+        if exc.status_code == 429:
+            db.add(APIUsage(api_key_id=key.id, tenant_id=key.tenant_id,
+                            route="/public/ping", status_code=429, units=1))
+            db.commit()
+        raise
     db.add(APIUsage(api_key_id=key.id, tenant_id=key.tenant_id, route="/public/ping",
                     status_code=200, units=1))
     db.commit()
-    return {"ok": True, "tenant_id": key.tenant_id, "remaining_this_minute": rate["remaining"], "rate_limit_backend": rate["backend"]}
+    return {"ok": True, "tenant_id": key.tenant_id,
+            "remaining_this_minute": rate["remaining"],
+            "rate_limit_backend": rate["backend"]}
 
 
 @router.get("/usage")
