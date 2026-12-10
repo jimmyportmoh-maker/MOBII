@@ -279,6 +279,7 @@ def record_circuit_result(data: CircuitIn, user: User = Depends(current_user),
         state = CircuitState(dependency=data.dependency)
         db.add(state)
     now = datetime.utcnow()
+    distributed = record_circuit(data.dependency, data.success)
     if data.success:
         state.failures = 0
         state.state = "closed"
