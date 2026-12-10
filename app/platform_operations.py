@@ -24,6 +24,7 @@ from .db import Base, get_db
 from .models import User, AuditLog
 from .platform_foundations import DeveloperAPIKey, EventOutbox, LedgerJournal, LedgerLine
 from .security import current_user
+from .ops_runtime import enforce_rate_limit, record_circuit
 
 router = APIRouter(prefix="/api/platform/ops", tags=["MOBII Platform Operations"])
 
@@ -144,18 +145,16 @@ class ReconcileIn(BaseModel):
 @router.get("/public/ping")
 def metered_ping(x_mobii_api_key: str = Header(default=""), db: Session = Depends(get_db)):
     key = _key_record(x_mobii_api_key, db)
-    since = datetime.utcnow() - timedelta(minutes=1)
-    used = db.query(APIUsage).filter(APIUsage.api_key_id == key.id, APIUsage.occurred_at >= since).count()
     limit = 60
-    if used >= limit:
-        db.add(APIUsage(api_key_id=key.id, tenant_id=key.tenant_id, route="/public/ping",
+    rate = enforce_rate_limit(str(key.id), limit=limit, window=60)
+    db.add(APIUsage(api_key_id=key.id, tenant_id=key.tenant_id, route="/public/ping",
                         status_code=429, units=1))
         db.commit()
         raise HTTPException(429, "API rate limit exceeded", headers={"Retry-After": "60"})
     db.add(APIUsage(api_key_id=key.id, tenant_id=key.tenant_id, route="/public/ping",
                     status_code=200, units=1))
     db.commit()
-    return {"ok": True, "tenant_id": key.tenant_id, "remaining_this_minute": limit - used - 1}
+    return {"ok": True, "tenant_id": key.tenant_id, "remaining_this_minute": rate["remaining"], "rate_limit_backend": rate["backend"]}
 
 
 @router.get("/usage")
@@ -286,7 +285,7 @@ def record_circuit_result(data: CircuitIn, user: User = Depends(current_user),
     state.updated_at = now
     db.commit()
     return {"dependency": state.dependency, "state": state.state,
-            "failures": state.failures, "opened_at": state.opened_at.isoformat() if state.opened_at else None}
+            "failures": state.failures, "opened_at": state.opened_at.isoformat() if state.opened_at else None, "distributed": distributed}
 
 
 @router.get("/circuit-breaker")
