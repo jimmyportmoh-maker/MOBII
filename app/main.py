@@ -15,6 +15,7 @@ from .internet_portal import router as internet_router
 from .internet_runtime import router as internet_runtime_router
 from .crop_ai import router as crop_ai_router
 from .platform_foundations import router as platform_router
+from .platform_operations import router as platform_operations_router
 
 UPLOADS = os.path.join(os.path.dirname(__file__), "..", "private_uploads")
 os.makedirs(UPLOADS, exist_ok=True)
@@ -31,6 +32,7 @@ app = FastAPI(title="MOBII")
 app.include_router(superapp_router)
 app.include_router(crop_ai_router)
 app.include_router(platform_router)
+app.include_router(platform_operations_router)
 
 # resource -> (model, roles allowed, writable fields, creatable)
 R = {
