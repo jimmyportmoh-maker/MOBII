@@ -17,6 +17,7 @@ from .crop_ai import router as crop_ai_router
 from .platform_foundations import router as platform_router
 from .platform_operations import router as platform_operations_router
 from .oidc import router as oidc_router
+from .health import router as health_router
 
 UPLOADS = os.path.join(os.path.dirname(__file__), "..", "private_uploads")
 os.makedirs(UPLOADS, exist_ok=True)
@@ -30,6 +31,7 @@ with engine.begin() as conn:
         conn.execute(text("ALTER TABLE providers ADD COLUMN profile_photo_filename VARCHAR(300) DEFAULT ''"))
 with SessionLocal() as _s: seed(_s)
 app = FastAPI(title="MOBII")
+app.include_router(health_router)
 app.include_router(superapp_router)
 app.include_router(crop_ai_router)
 app.include_router(platform_router)
